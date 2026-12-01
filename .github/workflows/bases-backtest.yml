@@ -1,0 +1,54 @@
+name: Long-base backtest
+
+# Runs on request: edit backtest/bases_request.txt (or press "Run workflow").
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - "backtest/bases_request.txt"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bases-backtest
+  cancel-in-progress: true
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Replay the long-base scanner over weekly history
+        run: |
+          mkdir -p bt_bases
+          python -m backtest.bases_run --out bt_bases 2>&1 | tee bt_bases/log.txt
+
+      - name: Summarise
+        run: python -m backtest.bases_analyse bt_bases 2>&1 | tee -a bt_bases/log.txt
+
+      # Results (or, if a step failed, the log) go to their own branch, replaced each run
+      - name: Publish to the bases-backtest-results branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p bt_bases && cd bt_bases
+          rm -f weekly.pkl
+          git init -q -b bases-backtest-results
+          git config user.name "qm-scanner-bot"
+          git config user.email "qm-scanner-bot@users.noreply.github.com"
+          git add .
+          git commit -q -m "Long-base backtest $(date -u +%F)"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" bases-backtest-results
