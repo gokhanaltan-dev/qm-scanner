@@ -48,6 +48,9 @@ jobs:
       - name: Run the scan
         run: python -m scanner.build
 
+      - name: Rebuild the long-base page from its last weekly scan
+        run: python -m scanner.bases_scan --render
+
       - name: Save the setup log
         run: |
           git config user.name "qm-scanner-bot"

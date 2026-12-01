@@ -58,6 +58,10 @@ jobs:
             git push
           fi
 
+      - name: Rebuild the long-base page from its last weekly scan
+        if: steps.check.outputs.updated == 'true'
+        run: python -m scanner.bases_scan --render
+
       - uses: actions/configure-pages@v5
         if: steps.check.outputs.updated == 'true'
 

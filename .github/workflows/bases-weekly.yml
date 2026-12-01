@@ -1,0 +1,70 @@
+name: Weekly long-base scan
+
+on:
+  schedule:
+    # 23:40 UTC on Fridays: after the US close in both summer and winter time
+    - cron: "40 23 * * 5"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - "scanner/bases*.py"
+      - "backtest/bases_summary.json"
+      - ".github/workflows/bases-weekly.yml"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish-page
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Run the base scan
+        run: python -m scanner.bases_scan
+
+      - name: Rebuild the daily page from its last scan
+        run: python -m scanner.build --render
+
+      - name: Save the base log
+        run: |
+          git config user.name "qm-scanner-bot"
+          git config user.email "qm-scanner-bot@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+          else
+            git commit -m "Base scan $(date -u +%F)"
+            git pull --rebase --autostash -X theirs
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
