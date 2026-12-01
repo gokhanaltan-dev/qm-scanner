@@ -1389,7 +1389,7 @@
 "symbol": "ALM",
 "name": "Almonty Industries Inc. Common Shares",
 "sector": "Basic Materials",
-"industry": "Other Metals and Minerals"
+"industry": "Metal Mining"
 },
 {
 "symbol": "ALMR",
@@ -4142,8 +4142,8 @@
 {
 "symbol": "BIP",
 "name": "Brookfield Infrastructure Partners Inc. Class A Subordinate Voting Shares",
-"sector": "Consumer Discretionary",
-"industry": "Marine Transportation"
+"sector": "Utilities",
+"industry": "Oil & Gas Production"
 },
 {
 "symbol": "BIRD",
@@ -4690,12 +4690,6 @@
 "name": "Bank of the James Financial Group Inc. Common Stock",
 "sector": "Finance",
 "industry": "Major Banks"
-},
-{
-"symbol": "BOW",
-"name": "Bowhead Specialty Holdings Inc. Common Stock",
-"sector": "Finance",
-"industry": "Property-Casualty Insurers"
 },
 {
 "symbol": "BOX",
@@ -8275,7 +8269,7 @@
 },
 {
 "symbol": "CWT",
-"name": "California Water Service Group Common Stock",
+"name": "Watermark Utilities Common Stock",
 "sector": "Utilities",
 "industry": "Water Supply"
 },
@@ -9346,12 +9340,6 @@
 "name": "Duos Technologies Group Inc. Common Stock",
 "sector": "Technology",
 "industry": "Computer Software: Prepackaged Software"
-},
-{
-"symbol": "DV",
-"name": "DoubleVerify Holdings Inc. Common Stock",
-"sector": "Technology",
-"industry": "Computer Software: Programming Data Processing"
 },
 {
 "symbol": "DVA",
@@ -10657,7 +10645,7 @@
 },
 {
 "symbol": "EVRL",
-"name": "Everli Global Holdings Inc. Class A Ordinary Shares",
+"name": "Everli Global Holdings Inc. Class A Common Stock",
 "sector": "Consumer Discretionary",
 "industry": "Business Services"
 },
@@ -13352,8 +13340,8 @@
 {
 "symbol": "GRDX",
 "name": "GridAI Power Corp. Common Stock",
-"sector": "Health Care",
-"industry": "Biotechnology: Pharmaceutical Preparations"
+"sector": "Utilities",
+"industry": "Power Generation"
 },
 {
 "symbol": "GRFS",
@@ -20964,6 +20952,12 @@
 "industry": "Real Estate Investment Trusts"
 },
 {
+"symbol": "NLST",
+"name": "Netlist Inc.",
+"sector": "",
+"industry": ""
+},
+{
 "symbol": "NLY",
 "name": "Annaly Capital Management Inc. Common Stock",
 "sector": "Real Estate",
@@ -23080,12 +23074,6 @@
 "name": "Pitney Bowes Inc. Common Stock",
 "sector": "Miscellaneous",
 "industry": "Office Equipment/Supplies/Services"
-},
-{
-"symbol": "PBK",
-"name": "PowerBank Corporation Common Stock",
-"sector": "Utilities",
-"industry": "Power Generation"
 },
 {
 "symbol": "PBLS",
@@ -32942,8 +32930,8 @@
 {
 "symbol": "XMAX",
 "name": "XMAX Inc. Common Stock",
-"sector": "Consumer Discretionary",
-"industry": "Home Furnishings"
+"sector": "Technology",
+"industry": "Computer Software: Programming Data Processing"
 },
 {
 "symbol": "XMTR",
