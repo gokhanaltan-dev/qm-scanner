@@ -94,7 +94,7 @@ def analyse(bars: dict[str, pd.DataFrame], meta: pd.DataFrame, cfg: dict, full: 
     info = meta.set_index("symbol").to_dict("index") if len(meta) else {}
     no_trade = set(full["no_trade"])
     acct = full["account"]
-    factor = 1.0 if regime["up"] else 0.5
+    factor = 1.0
     lists = {k: [] for k in LISTS}
     blocked = []
     s30 = p["s30"].iloc[e]

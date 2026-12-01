@@ -216,7 +216,7 @@ def classify(a: dict, e: int, cfg: dict) -> dict | None:
           and np.nanmin(a["l"][max(0, e - 8):e + 1]) >= g["low"] * 0.97
           and f["ma40_slope"] >= -0.06 and c[e] < P * 0.95):
         state = "early"
-    elif c[e] <= P and c[e] >= g["low"] * 1.1 and (f["above30"] or f["updown"] >= 1.2):
+    elif c[e] <= P and c[e] >= g["low"] * 1.1 and aged and (f["above30"] or f["updown"] >= 1.2):
         state = "accumulating"
     if state is None:
         return None

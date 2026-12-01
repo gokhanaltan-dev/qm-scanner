@@ -88,11 +88,11 @@ TEMPLATE = r"""<!doctype html>
 <body>
 {% if demo %}<div class="demo"><div class="wrap">Sample page built from invented data. None of these tickers exist.</div></div>{% endif %}
 
-<div class="light {{ 'green' if regime.up else 'amber' }}"><div class="wrap">
+<div class="light {{ 'green' if regime.up else 'amber' if regime.slope > 0 else 'red' }}"><div class="wrap">
   <p class="nav"><a href="../">Daily breakout sheet</a> · Long bases (weekly)</p>
   <p class="when">Long bases for the week ending {{ week_end }}</p>
-  <h1 class="verdict">{{ 'Uptrend' if regime.up else 'Downtrend' }}</h1>
-  <p class="do">{% if regime.up %}The S&amp;P 500 is {{ pct(regime.vs40, 1, false) }} above its 40-week average. New Stage 2 moves have the market behind them: full size.{% else %}The S&amp;P 500 is {{ pct(-regime.vs40, 1, false) }} below its 40-week average. Bases can still break out, but fewer follow through: half size.{% endif %}</p>
+  <h1 class="verdict">{{ 'Market uptrend' if regime.up else 'Market wobbling' if regime.slope > 0 else 'Market downtrend' }}</h1>
+  <p class="do">The S&amp;P 500 is {{ pct(regime.vs40, 1, false) if regime.up else pct(-regime.vs40, 1, false) }} {{ 'above' if regime.up else 'below' }} its 40-week average. In the backtest the market trend made little difference to these weekly setups, so it is shown for context, not as a filter.</p>
   <ul>
     <li>Stocks that fell hard and then went sideways for months, or long cups in uptrends, getting close to the level that would start a new uptrend.</li>
     {% if bt_line %}<li>{{ bt_line }}</li>{% endif %}
@@ -126,7 +126,7 @@ TEMPLATE = r"""<!doctype html>
 {% if early %}
 <section>
   <h2>Early entries</h2>
-  <p class="lede">Reversal bases where the low has held and price has just closed back above the 30-week average. Bought inside the base, so the stop is under the recent low and the trigger is still some way off.</p>
+  <p class="lede">Reversal bases where the low has held and price has just closed back above the 30-week average. Bought inside the base, so the stop is under the recent low and the trigger is still some way off. This was the weakest entry in the backtest: watch-list material more than buys.</p>
   {% for s in early %}{{ card(s) }}{% endfor %}
 </section>
 {% endif %}
@@ -194,7 +194,7 @@ TEMPLATE = r"""<!doctype html>
     </ol>
     <details><summary>How the ratings are built</summary>
       <ul class="parts">{% for key, label, mx in parts %}<li><span>{{ label }}</span><span>{{ mx }} points</span></li>{% endfor %}</ul>
-      <p class="more">The rating is a checklist of how closely the chart matches the pattern. Sizes use an account of {{ money(account.size_usd) }} and {{ account.risk_per_trade_pct }}% risk per trade, halved in a downtrend, capped at {{ account.max_position_pct }}% per position.</p>
+      <p class="more">The rating is a checklist of how closely the chart matches the pattern. Sizes use an account of {{ money(account.size_usd) }} and {{ account.risk_per_trade_pct }}% risk per trade, capped at {{ account.max_position_pct }}% per position.</p>
     </details>
   </div>
 </section>
@@ -244,11 +244,12 @@ CARD = r"""
 """
 
 STEPS = [
-    "Check the trend at the top. In a downtrend, take half size.",
-    "Ready: set a TradingView alert at each trigger. Buy when it trades through, or wait for the weekly close above it if you prefer confirmation.",
+    "The trend at the top is context only: it did not change the results of these weekly setups.",
+    "Ready: set a TradingView alert at each trigger. Buy when it trades through. Prefer stocks whose relative strength is already at a 26-week high: that was the filter that held up in the backtest.",
     "Stop under the low of the last five weeks (shown), never more than 25% below the entry. Long bases need room; size the position down rather than tighten the stop.",
     "Hold while the weekly close stays above the 30-week average. Sell on the first weekly close under it.",
     "Time stop: if a position is not up 10% after 13 weeks, sell it and wait for the next one.",
+    "Expect most trades to be small losses or small gains. The result comes from the few that run: never let one of those turn into a loss.",
     "Missed the breakout? The first pullback to the 10-week average, still above the old trigger, is the second entry.",
 ]
 
