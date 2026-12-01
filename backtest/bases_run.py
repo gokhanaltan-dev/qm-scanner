@@ -130,7 +130,7 @@ def replay(bars, meta, cfg, start_week: int = 160):
                    "state": st, "kind": r["kind"], "regime": reg, "score": sc,
                    "first": bool(first), "pivot": round(r["pivot"], 4), "close": round(a["c"][e], 4)}
             for k in ("updown", "big_up", "rs_hi", "ma40_slope", "tight", "dist", "vol_mult",
-                      "base_weeks", "depth", "tests", "higher_low", "height", "ceiling_age"):
+                      "base_weeks", "depth", "tests", "higher_low", "height", "ceiling_age", "wrange"):
                 v = r.get(k)
                 row[k] = (round(float(v), 4) if isinstance(v, (float, np.floating)) else
                           int(v) if isinstance(v, (bool, np.bool_)) else v)

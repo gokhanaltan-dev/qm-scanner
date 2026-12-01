@@ -83,6 +83,8 @@ def analyse(d: Path) -> dict:
             "by_tight": split(g, "tight", [0, 0.7, 1.0, 99], ["<0.7", "0.7-1.0", "1.0+"]),
             "by_base": split(g, "base_weeks", [0, 52, 104, 999], ["26-52w", "52-104w", "104w+"]),
             "by_slope": split(g, "ma40_slope", [-9, 0, 0.05, 9], ["falling", "0-5%", "5%+"]),
+            "by_vol": split(g, "wrange", [0, 0.06, 0.10, 0.15, 9], ["<6%", "6-10%", "10-15%", "15%+"]),
+            "by_price": split(g, "close", [0, 10, 30, 100, 1e9], ["<$10", "$10-30", "$30-100", "$100+"]),
             "by_why": split(g, "why"),
             "ambiguous_pct": round(float(g["ambiguous"].mean() * 100), 1),
             "capped_pct": round(float(g["stop_capped"].mean() * 100), 1),
@@ -108,7 +110,7 @@ def markdown(res: dict) -> str:
     for k, x in res["entries"].items():
         L += [f"## {k}: {x['name']}", H, _row("All", x["all"])]
         for key in ("by_regime", "by_kind", "by_half", "by_score", "by_updown", "by_rs", "by_bigup",
-                    "by_tight", "by_base", "by_slope", "by_why", "by_year"):
+                    "by_tight", "by_base", "by_slope", "by_vol", "by_price", "by_why", "by_year"):
             L.append(f"| **{key[3:]}** | | | | | | | | |")
             L += [_row(b["band"], b) for b in x[key]]
         L += [f"Ambiguous entry weeks: {x['ambiguous_pct']}%. Stops pulled in to the cap: {x['capped_pct']}%.", ""]

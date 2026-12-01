@@ -44,7 +44,7 @@ DEFAULTS = {
     "cup_min_depth": 0.2,
     "min_prior_advance": 0.3,      # cup: rise into the lip
     "ready_within": 0.15,          # ready when price is within 15% of the trigger
-    "ma40_min_slope": -0.02,       # 40-week average over 13 weeks: flat or rising
+    "ma40_min_slope": -0.05,       # 40-week average over 13 weeks: no longer falling hard
     "breakout_volume": 1.5,        # breakout week volume vs the 10-week average
     "pullback_weeks": 12,
     "max_stop_pct": 25.0,          # stops wider than this are pulled in to it
@@ -186,6 +186,7 @@ def features(a: dict, e: int, g: dict) -> dict:
         "dvol": _f(a["dvol"][e]),
         "ceiling_age": e - g["pivot_idx"],
         "higher_low": bool(np.nanmin(l[max(0, e - 12):e + 1]) > g["low"] * 1.08),
+        "wrange": _f(np.nanmean(rng[max(0, e - 9):e + 1])),
     }
 
 
@@ -286,7 +287,7 @@ def stop_for(a: dict, e: int, r: dict, entry: float, cfg: dict) -> tuple[float, 
     if r["state"] == "early":
         ref = float(np.nanmin(l[max(0, e - 12):e + 1]))
     elif r["state"] == "pullback":
-        ref = float(l[e])
+        ref = min(float(l[e]), r["pivot"] * 0.95)
     else:
         ref = float(np.nanmin(l[max(0, e - 4):e + 1]))
     stop = ref * 0.99

@@ -1,1 +1,1 @@
-run 1: first long-base backtest, 2026-12-01
+run 2: looser 40-week slope, pullback stop, volatility split, 2026-12-01
