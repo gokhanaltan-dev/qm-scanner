@@ -1,0 +1,26 @@
+{
+ "weeks": 1095,
+ "tickers": 5481,
+ "first": "2008-12-29",
+ "last": "2026-11-23",
+ "config": {
+  "min_price": 3,
+  "min_dollar_volume": 5000000,
+  "min_base_weeks": 26,
+  "max_base_weeks": 156,
+  "min_drawdown": 0.5,
+  "touch_tol": 0.12,
+  "max_base_height": 3.5,
+  "min_ceiling_age": 8,
+  "low_age": 8,
+  "cup_min_depth": 0.2,
+  "min_prior_advance": 0.3,
+  "ready_within": 0.15,
+  "ma40_min_slope": -0.05,
+  "breakout_volume": 1.5,
+  "pullback_weeks": 12,
+  "max_stop_pct": 25,
+  "time_stop_weeks": 13,
+  "time_stop_gain": 0.1
+ }
+}
