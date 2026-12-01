@@ -5552,8 +5552,8 @@
 {
 "symbol": "CAPS",
 "name": "Capstone Holding Corp. Common Stock",
-"sector": "Consumer Discretionary",
-"industry": "RETAIL: Building Materials"
+"sector": "Health Care",
+"industry": "Biotechnology: Pharmaceutical Preparations"
 },
 {
 "symbol": "CAQ",
@@ -14832,12 +14832,6 @@
 "industry": "Electric Utilities: Central"
 },
 {
-"symbol": "HZO",
-"name": "MarineMax Inc.  (FL) Common Stock",
-"sector": "Consumer Discretionary",
-"industry": "Auto & Home Supply Stores"
-},
-{
 "symbol": "IA",
 "name": "Innovative Solutions and Support Inc. Common Stock",
 "sector": "Technology",
@@ -24018,6 +24012,12 @@
 "industry": "Packaged Foods"
 },
 {
+"symbol": "POWB",
+"name": "PowerBank Corporation Common Stock",
+"sector": "Utilities",
+"industry": "Power Generation"
+},
+{
 "symbol": "POWI",
 "name": "Power Integrations Inc. Common Stock",
 "sector": "Technology",
@@ -31102,12 +31102,6 @@
 "name": "Valor Energy Incorporated Common Stock",
 "sector": "Consumer Discretionary",
 "industry": "Rental/Leasing Companies"
-},
-{
-"symbol": "VAL",
-"name": "Valaris Limited Common Shares",
-"sector": "Energy",
-"industry": "Oil & Gas Production"
 },
 {
 "symbol": "VALE",
