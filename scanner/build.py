@@ -217,6 +217,7 @@ def analyse(bars: dict[str, pd.DataFrame], meta: pd.DataFrame, cfg: dict) -> dic
 def compare_with_previous(payload: dict, bars: dict[str, pd.DataFrame]) -> None:
     path = C.DATA / "latest.json"
     payload["followup"] = None
+    payload["changes"] = None
     if not path.exists():
         return
     try:
@@ -233,6 +234,9 @@ def compare_with_previous(payload: dict, bars: dict[str, pd.DataFrame]) -> None:
         for r in payload["ready"]:
             r["new"] = was_new.get(r["ticker"], False)
         fu = payload["followup"]
+        before = _lists_from_log(fu["date"]) if fu else None
+        payload["changes"] = (list_changes(before, payload, fu["date"]) if before
+                              else prev.get("changes"))
         if fu and "rows" not in fu:
             # written before the per-stock follow-up existed: rebuild it from the log
             earlier = _ready_from_log(fu["date"])
@@ -254,6 +258,44 @@ def compare_with_previous(payload: dict, bars: dict[str, pd.DataFrame]) -> None:
                 "stop": r["plan"]["stop"], "grade": r.get("grade")} for r in prev.get("ready", [])]
     payload["followup"] = {"date": prev["asof"], "triggered": triggered, "waiting": waiting,
                            "rows": followup_rows(earlier, triggered, payload, bars)}
+    before = {k: [r["ticker"] for r in prev.get(k, [])] for k, _ in LIST_NAMES}
+    payload["changes"] = list_changes(before, payload, prev["asof"])
+
+
+LIST_NAMES = [("ready", "Ready to trigger"), ("fired", "Broke out"),
+              ("episodic", "Episodic pivots"), ("building", "Still building")]
+
+
+def _lists_from_log(day: str) -> dict[str, list[str]] | None:
+    """Every list of an earlier session, as logged in history.csv."""
+    log = C.DATA / "history.csv"
+    if not log.exists():
+        return None
+    h = pd.read_csv(log)
+    h = h[h["date"] == day]
+    if not len(h):
+        return None
+    key = lambda r: "episodic" if r.setup == "ep" else r.status   # noqa: E731
+    out: dict[str, list[str]] = {k: [] for k, _ in LIST_NAMES}
+    for r in h.itertuples(index=False):
+        if key(r) in out:
+            out[key(r)].append(r.ticker)
+    return out
+
+
+def list_changes(before: dict[str, list[str]], payload: dict, day: str) -> dict:
+    """Per list: how many today and the session before, what is new, what left and where to."""
+    now = {k: [r["ticker"] for r in payload.get(k, [])] for k, _ in LIST_NAMES}
+    where_now = {t: k for k, ts in now.items() for t in ts}
+    where_before = {t: k for k, ts in before.items() for t in ts}
+    lists = []
+    for k, label in LIST_NAMES:
+        old = set(before.get(k, []))
+        new = [{"ticker": t, "from": where_before.get(t)} for t in now[k] if t not in old]
+        gone = [{"ticker": t, "to": where_now.get(t)} for t in before.get(k, []) if t not in set(now[k])]
+        lists.append({"key": k, "label": label, "count": len(now[k]), "before": len(old),
+                      "new": new, "gone": gone})
+    return {"date": day, "lists": lists}
 
 
 def _ready_from_log(day: str) -> list[dict]:

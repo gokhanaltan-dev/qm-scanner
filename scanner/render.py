@@ -203,6 +203,10 @@ tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
 .facts{display:grid;grid-template-columns:1fr auto;gap:0;margin:0}
 .facts dt,.facts dd{padding:7px 0;border-bottom:1px solid var(--rule);margin:0}
 .facts dd{text-align:right;font-weight:500}
+.facts .has-d{border-bottom:0}
+.facts dd.sum-d{grid-column:1 / -1;text-align:left;font-weight:400;font-size:.9rem;color:var(--muted);padding-top:0}
+.sum-h{margin:0 0 6px;font:600 1.1rem/1.3 "Barlow Condensed","Arial Narrow",sans-serif}
+.dim{color:var(--muted)}
 .facts dt:nth-last-of-type(1),.facts dd:nth-last-of-type(1){border-bottom:0}
 
 .setup header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -265,6 +269,28 @@ footer{margin:32px 0 40px;color:var(--muted);font-size:.86rem}
 </div></div>
 
 <div class="wrap">
+
+{% if changes %}
+{% set lname = {'ready': 'ready', 'fired': 'broke out', 'episodic': 'episodic pivots', 'building': 'building'} %}
+<section>
+  <div class="panel">
+    <p class="sum-h">On the radar today, against {{ short_date(changes.date) }}</p>
+    <dl class="facts">
+    {% for L in changes.lists %}
+      {% set hd = 'has-d' if (L.new or L.gone) else '' %}
+      <dt class="{{ hd }}">{{ L.label }}</dt>
+      <dd class="{{ hd }}">{{ L.count }} {% set d = L.count - L.before %}<span class="{{ 'pos' if d > 0 else 'neg' if d < 0 else 'dim' }}">{{ '+' ~ d if d > 0 else ('−' ~ (-d) if d < 0 else '±0') }}</span></dd>
+      {% if L.new or L.gone %}
+      <dd class="sum-d">
+        {% if L.new %}New: {% for x in L.new %}<strong>{{ x.ticker }}</strong>{% if x['from'] %} (from {{ lname[x['from']] }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}.{{ ' ' }}{% endif %}
+        {% if L.gone %}Left: {% for x in L.gone %}{{ x.ticker }}{% if x.to %} (to {{ lname[x.to] }}){% elif L.key == 'ready' and followup and x.ticker in followup.triggered %} (triggered){% else %} (off the sheet){% endif %}{{ ', ' if not loop.last }}{% endfor %}.{% endif %}
+      </dd>
+      {% endif %}
+    {% endfor %}
+    </dl>
+  </div>
+</section>
+{% endif %}
 
 <section>
   <div class="panel">
