@@ -89,3 +89,24 @@ def test_summary_page_and_missing_prices(tmp_path, monkeypatch):
     html = (tmp_path / "site" / "track" / "index.html").read_text()
     assert "Track record" in html and "Episodic pivots" in html and "Long bases" in html
     assert "no price data" in html and "too few to judge" in html
+
+
+def test_long_bases_are_measured_from_when_the_list_was_first_published():
+    from datetime import datetime, timezone
+    from scanner import bases_scan
+    a = np.linspace(10, 13.9, 40)
+    bars = panel({"AAA": a, "BBB": a, "QQQ": np.full(40, 100.0)})
+    m = next(i for i in range(5, 15) if IDX[i].weekday() == 0)   # a Monday; its Friday is m + 4
+    monday = IDX[m]
+    rows = [{"date": monday.strftime("%Y-%m-%d"), "ticker": "AAA", "state": "ready", "score": 80,
+             "close": a[m + 4], "trigger": 99, "stop": 1, "found": d(m + 6)},           # published 2 sessions late
+            {"date": monday.strftime("%Y-%m-%d"), "ticker": "BBB", "state": "ready", "score": 80,
+             "close": a[m + 4], "trigger": 99, "stop": 1}]                           # older row, no found date
+    pk = track.picks({"daily": pd.DataFrame(), "bases": pd.DataFrame(rows)}, IDX).set_index("ticker")
+    assert pk.loc["AAA", "p"] == m + 6 and pk.loc["AAA", "date"] == d(m + 6)
+    assert pk.loc["BBB", "p"] == m + 4                                                # the week's Friday
+    # the last finished session: after the close it is today, before it the day before, weekends roll back
+    utc = timezone.utc
+    assert bases_scan.last_session_closed(datetime(2026, 12, 1, 23, 0, tzinfo=utc)) == "2026-12-01"
+    assert bases_scan.last_session_closed(datetime(2026, 12, 1, 15, 0, tzinfo=utc)) == "2026-11-30"
+    assert bases_scan.last_session_closed(datetime(2026, 11, 29, 12, 0, tzinfo=utc)) == "2026-11-27"

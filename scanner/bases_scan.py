@@ -171,12 +171,36 @@ def save(payload: dict) -> None:
              "score": r["score"], "close": round(r["close"], 2), "trigger": round(r["pivot"], 2),
              "stop": r["plan"]["stop"], "regime": "up" if payload["regime"]["up"] else "down"}
             for k in LISTS for r in payload[k]]
+    # "date" is the week's Monday label; "found" is the last finished US session when the
+    # stock was first published, which is the earliest close anyone could have acted on.
+    found = last_session_closed()
+    for r in rows:
+        r["found"] = found
     log = C.DATA / "bases_history.csv"
     new = pd.DataFrame(rows)
     if log.exists():
         old = pd.read_csv(log)
+        same = old[old["date"] == payload["asof"]]
+        if "found" in same:                       # a rerun of the same week keeps the first date
+            first = same.dropna(subset=["found"]).groupby("ticker")["found"].min()
+            new["found"] = new["ticker"].map(first).fillna(new["found"])
         new = pd.concat([old[old["date"] != payload["asof"]], new], ignore_index=True)
     new.to_csv(log, index=False)
+
+
+def last_session_closed(now=None) -> str:
+    """The most recent US session that had closed by now (weekends and the hours before
+    16:10 New York roll back). Holidays are not known here; the track record maps a
+    date with no session to the session before it."""
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+    ny = (now or datetime.now(timezone.utc)).astimezone(ZoneInfo("America/New_York"))
+    d = ny.date()
+    if ny.hour * 60 + ny.minute < 16 * 60 + 10:
+        d -= timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= timedelta(days=1)
+    return d.isoformat()
 
 
 def attach_backtest(payload: dict) -> None:

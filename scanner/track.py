@@ -77,6 +77,13 @@ def picks(logs: dict[str, pd.DataFrame], sessions: pd.DatetimeIndex) -> pd.DataF
         if h is None or not len(h):
             continue
         h = h[keep(h)].copy()
+        if src == "bases":
+            # The weekly log labels a week by its Monday. Measure from the close the scan
+            # could first be acted on: the session it was published after, or at the
+            # earliest the Friday that ended the week.
+            week_end = (pd.to_datetime(h["date"]) + pd.Timedelta(days=4)).dt.strftime("%Y-%m-%d")
+            found = h["found"] if "found" in h else pd.Series(None, index=h.index, dtype=object)
+            h["date"] = [max(f, w) if isinstance(f, str) and f else w for f, w in zip(found, week_end)]
         h["p"] = h["date"].map(pos)
         h = h.dropna(subset=["p"]).sort_values(["ticker", "p"])
         last_seen: dict[str, int] = {}
