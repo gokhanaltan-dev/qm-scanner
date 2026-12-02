@@ -23,7 +23,8 @@ def price(x) -> str:
 def pct(x, digits=1, sign=True) -> str:
     if x is None or (isinstance(x, float) and math.isnan(x)):
         return "n/a"
-    s = f"{x * 100:+.{digits}f}%" if sign else f"{x * 100:.{digits}f}%"
+    x = round(x * 100, digits) + 0.0          # + 0.0 turns -0.0 into 0.0
+    s = f"{x:+.{digits}f}%" if sign else f"{x:.{digits}f}%"
     return s.replace("-", "−")
 
 
@@ -257,7 +258,7 @@ footer{margin:32px 0 40px;color:var(--muted);font-size:.86rem}
 {% if demo %}<div class="demo"><div class="wrap">Sample report built from invented data. None of these tickers exist.</div></div>{% endif %}
 
 <div class="light {{ regime.state }}"><div class="wrap">
-  <p class="when">Breakout sheet for the US close on {{ asof_long }} · <a href="bases/" style="color:#fff">Long bases (weekly)</a></p>
+  <p class="when">Breakout sheet for the US close on {{ asof_long }} · <a href="bases/" style="color:#fff">Long bases (weekly)</a> · <a href="track/" style="color:#fff">Track record</a></p>
   <h1 class="verdict">{{ regime.verdict }}</h1>
   <p class="do">{{ regime.action }}</p>
   <ul>{% for r in regime.reasons %}<li>{{ r }}</li>{% endfor %}{% if light_fact %}<li>{{ light_fact }}</li>{% endif %}</ul>

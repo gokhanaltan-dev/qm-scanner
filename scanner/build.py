@@ -342,7 +342,11 @@ def run(demo: bool = False) -> dict:
         from . import fetch, universe
         u = cfg["universe"]
         meta, source = universe.load(C.DATA / "universe.json", u["min_price"], u["min_dollar_volume"])
+        from . import track
         tickers = list(C.INDEXES) + list(C.GROUPS) + meta["symbol"].tolist()
+        # past picks too, so the track record can follow stocks that have since dropped
+        # out of the price and volume filters
+        tickers += [t for t in track.tickers(track.load_logs()) if t not in set(tickers)]
         bars, health = fetch.fetch_bars(tickers, C.HISTORY_DAYS)
         if not bars or "QQQ" not in bars["Close"]:
             raise RuntimeError("Price download failed: no data for QQQ. Nothing was published.")
@@ -367,6 +371,15 @@ def run(demo: bool = False) -> dict:
     (C.SITE / "index.html").write_text(render.page(payload), encoding="utf-8")
     if not demo:                 # a preview on invented data never replaces the saved scan
         save(payload)
+        # the track record is measured after today's picks are logged, so they appear at once
+        from . import track
+        try:
+            rec = track.build(bars, payload["asof"])
+            track.save(rec)
+            track.write_page(rec)
+        except Exception as err:     # never let the track record stop the sheet
+            _log(f"track record failed ({err})")
+            track.write_page()
     _log(f"{payload['asof']}: regime {payload['regime']['state']}, {len(payload['ready'])} ready, "
          f"{len(payload['fired'])} fired, {len(payload['episodic'])} episodic pivots, "
          f"{len(payload['building'])} building")
@@ -381,6 +394,8 @@ def rerender() -> None:
     attach_backtest(payload)
     C.SITE.mkdir(exist_ok=True)
     (C.SITE / "index.html").write_text(render.page(payload), encoding="utf-8")
+    from . import track
+    track.write_page()
     _log(f"page rebuilt from the {payload['asof']} scan")
 
 

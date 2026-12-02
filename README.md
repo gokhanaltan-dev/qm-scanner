@@ -102,6 +102,17 @@ shows whether price has traded through the trigger, the low of the day (the real
 the size that stop allows, and the share of a normal day's volume traded so far. The
 section sits at the top of the page until the evening scan replaces the sheet.
 
+## Track record
+
+`/track/` follows every stock the sheets picked out. A pick is the first time a stock
+appears on a list (ready, broke out, episodic pivot, still building, or the long-base
+page); it counts again only after 10 sessions off the list (4 weeks for long bases).
+Each pick is measured from its close on the flag day to 1, 3, 5, 7, 10, 21 and 63
+sessions later, and against QQQ over the same days, with whether it reached its trigger
+within 5 sessions and then hit its stop within a month. It is built from
+`data/history.csv`, `data/bases_history.csv` and the evening scan's prices, and saved to
+`data/track.json`. This is what the stocks did, not trade results.
+
 ## Earnings
 
 Next report dates and recent results come from Nasdaq's earnings calendar, with Yahoo as
