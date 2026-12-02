@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 45
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.first_try.outputs.page_url || steps.deployment.outputs.page_url }}
     steps:
       # Always start from the newest commit: runs queue behind each other, and an
       # earlier one may have saved data since this one was triggered.
@@ -66,9 +66,18 @@ jobs:
 
       - uses: actions/configure-pages@v5
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: site
 
+      - id: first_try
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      # GitHub sometimes cannot find the uploaded page on the first try
+      - if: steps.first_try.outcome == 'failure'
+        run: sleep 45
+
       - id: deployment
+        if: steps.first_try.outcome == 'failure'
         uses: actions/deploy-pages@v4
