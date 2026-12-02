@@ -430,7 +430,7 @@ date,ticker,setup,status,score,grade,regime,close,trigger,stop
 2026-12-02,RSKD,breakout,ready,75,A,amber,10.66,10.84,10.24
 2026-12-02,MRNA,breakout,ready,74,B,amber,252.67,259.73,239.49
 2026-12-02,TREE,breakout,ready,74,B,amber,38.09,40.12,37.6
-2026-12-02,ALGT,breakout,ready,71,B,amber,96.52,98.5,93.0
+2026-12-02,ALGT,breakout,ready,70,B,amber,96.52,98.5,93.0
 2026-12-02,DCTH,breakout,ready,69,B,amber,20.4,20.59,19.38
 2026-12-02,CERT,breakout,fired,59,C,amber,11.77,11.54,10.98
 2026-12-02,KYMR,breakout,building,73,B,amber,178.23,180.0,167.94
@@ -446,5 +446,5 @@ date,ticker,setup,status,score,grade,regime,close,trigger,stop
 2026-12-02,ENOV,breakout,building,57,C,amber,27.24,29.64,28.12
 2026-12-02,CDNA,breakout,building,56,C,amber,87.01,88.22,82.85
 2026-12-02,ENR,breakout,building,54,C,amber,27.92,29.26,27.93
-2026-12-02,HELE,breakout,building,54,C,amber,36.75,37.87,36.37
 2026-12-02,OLLI,breakout,building,54,C,amber,94.98,99.66,95.28
+2026-12-02,AMPH,breakout,building,53,C,amber,30.44,30.7,29.35
