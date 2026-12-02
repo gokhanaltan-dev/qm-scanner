@@ -150,6 +150,11 @@ def test_followup_reports_yesterdays_triggers(tmp_path, monkeypatch):
     today["demo"] = True
     build.compare_with_previous(today, bars)
     assert "TRIG1" in today["followup"]["triggered"]
+    row = next(r for r in today["followup"]["rows"] if r["ticker"] == "TRIG1")
+    assert row["state"] in ("holding", "back_under", "stopped") and row["fill"] >= row["entry"]
+    assert row["notes"]                                        # says where it went, or why it left
+    today["health"] = {"stock_list": "test"}
+    assert "Triggered from the" in render.page(today)
     # a second scan of the same session keeps that follow-up instead of dropping it
     build.save(today)
     again = build.analyse(bars, meta, CFG)

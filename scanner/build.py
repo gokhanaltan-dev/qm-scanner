@@ -232,6 +232,12 @@ def compare_with_previous(payload: dict, bars: dict[str, pd.DataFrame]) -> None:
         was_new = {r["ticker"]: r.get("new") for r in prev.get("ready", [])}
         for r in payload["ready"]:
             r["new"] = was_new.get(r["ticker"], False)
+        fu = payload["followup"]
+        if fu and "rows" not in fu:
+            # written before the per-stock follow-up existed: rebuild it from the log
+            earlier = _ready_from_log(fu["date"])
+            if earlier:
+                fu["rows"] = followup_rows(earlier, fu["triggered"], payload, bars)
         return
     seen = {r["ticker"] for k in ("ready", "building") for r in prev.get(k, [])}
     for r in payload["ready"]:
@@ -244,7 +250,83 @@ def compare_with_previous(payload: dict, bars: dict[str, pd.DataFrame]) -> None:
             triggered.append(t)
         else:
             waiting.append(t)
-    payload["followup"] = {"date": prev["asof"], "triggered": triggered, "waiting": waiting}
+    earlier = [{"ticker": r["ticker"], "pivot": r["pivot"], "entry": r["plan"]["entry"],
+                "stop": r["plan"]["stop"], "grade": r.get("grade")} for r in prev.get("ready", [])]
+    payload["followup"] = {"date": prev["asof"], "triggered": triggered, "waiting": waiting,
+                           "rows": followup_rows(earlier, triggered, payload, bars)}
+
+
+def _ready_from_log(day: str) -> list[dict]:
+    """The ready list of an earlier session, as logged in history.csv."""
+    log = C.DATA / "history.csv"
+    if not log.exists():
+        return []
+    h = pd.read_csv(log)
+    h = h[(h["date"] == day) & (h["setup"] == "breakout") & (h["status"] == "ready")]
+    return [{"ticker": r.ticker, "pivot": float(r.trigger), "entry": round(float(r.trigger) * 1.001, 2),
+             "stop": float(r.stop), "grade": r.grade} for r in h.itertuples(index=False)]
+
+
+def followup_rows(earlier: list[dict], triggered: list[str], payload: dict,
+                  bars: dict[str, pd.DataFrame]) -> list[dict]:
+    """For each of the previous session's ready names that traded through its trigger:
+    how today went, where it sits on today's sheet, and if it has gone, why."""
+    cfg = C.load()
+    min_base = cfg["breakout"]["min_base_days"]
+    where = {}
+    for key, label in (("fired", "Broke out today"), ("ready", "Ready again"),
+                       ("building", "Still building"), ("episodic", "Episodic pivot")):
+        for r in payload.get(key, []):
+            where.setdefault(r["ticker"], (label, r.get("pivot")))
+    rows = []
+    for e in earlier:
+        t = e["ticker"]
+        if t not in triggered or t not in bars["Close"]:
+            continue
+        o, h, l, c, v = (float(x) for x in (bars[f][t].iloc[-1] for f in ("Open", "High", "Low", "Close", "Volume")))
+        hs = bars["High"][t].to_numpy(float)
+        vs = bars["Volume"][t].to_numpy(float)
+        avg_vol = float(np.nanmean(vs[-51:-1]))
+        vol_mult = v / avg_vol if avg_vol else float("nan")
+        pivot, entry, stop = e["pivot"], e["entry"], e["stop"]
+        fill = max(entry, o)
+        stopped = l <= stop
+        if stopped:
+            state, label = "stopped", ("Hit the stop and closed under it" if c <= stop
+                                       else "Traded down to the stop")
+        elif c > pivot:
+            state, label = "holding", "Closed above the trigger"
+        else:
+            state, label = "back_under", "Closed back under the trigger"
+        notes = []
+        if o > entry:
+            notes.append(f"Gapped over the trigger: a buy at the open filled at {o:.2f}.")
+        listed = where.get(t)
+        if listed:
+            lab, piv = listed
+            notes.append(f"On today's sheet: {lab.lower()}"
+                         + (f", trigger now {piv:.2f}." if piv and lab != "Broke out today" else "."))
+        else:
+            if c > pivot:
+                miss = []
+                if c <= o:
+                    miss.append("it closed below its open")
+                if not vol_mult >= 1.3:
+                    miss.append(f"volume was {vol_mult:.1f}x the 50-day average (a breakout needs 1.3x)")
+                if miss:
+                    notes.append("Not counted as a breakout today because " + " and ".join(miss) + ".")
+            new_high = np.isfinite(hs[-41:-1]).any() and h >= np.nanmax(hs[-41:-1])
+            if new_high:
+                notes.append(f"It made a new 40-day high, so its base starts again from today; "
+                             f"it returns to the sheet once a new base of {min_base}+ sessions forms.")
+            else:
+                notes.append("Its base no longer meets the list rules (rating, tightness or trend).")
+        rows.append({"ticker": t, "grade": e.get("grade"), "trigger": round(pivot, 2), "entry": entry,
+                     "stop": stop, "open": round(o, 2), "high": round(h, 2), "low": round(l, 2),
+                     "close": round(c, 2), "fill": round(fill, 2), "vs_trigger": c / pivot - 1,
+                     "vs_fill": c / fill - 1, "vol_mult": vol_mult, "state": state, "label": label,
+                     "listed": listed[0] if listed else None, "notes": notes})
+    return rows
 
 
 def save(payload: dict) -> None:

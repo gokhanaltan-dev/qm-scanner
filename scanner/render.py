@@ -224,7 +224,7 @@ tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
 .plan dd{margin:0;font:600 1.45rem/1.15 "Barlow Condensed","Arial Narrow",sans-serif}
 .plan small{display:block;font:400 .82rem/1.3 Barlow,sans-serif;color:var(--muted)}
 .cat{margin:-6px 0 12px;font-size:.95rem}
-.oc + .oc{border-top:1px solid var(--rule);margin-top:12px;padding-top:12px}
+table + .oc{margin-top:16px} .oc + .oc{border-top:1px solid var(--rule);margin-top:12px;padding-top:12px}
 .oc-h{margin:0;font:600 1.35rem/1.2 "Barlow Condensed","Arial Narrow",sans-serif}
 .oc-h a{text-decoration:none}
 .oc-b{margin:4px 0 0}
@@ -319,9 +319,33 @@ footer{margin:32px 0 40px;color:var(--muted);font-size:.86rem}
   <div class="panel">
     From the {{ short_date(followup.date) }} ready list:
     {% if followup.triggered %}<strong>{{ join_names(followup.triggered) }}</strong> traded through {{ 'its' if followup.triggered|length == 1 else 'their' }} trigger{{ '' if followup.triggered|length == 1 else 's' }}.{% else %}nothing triggered.{% endif %}
-    {% if followup.waiting %}{{ followup.waiting|length }} still waiting.{% endif %}
+    {% if followup.waiting %}{{ followup.waiting|length }} still waiting{% if followup.waiting|length <= 8 %}: {{ join_names(followup.waiting) }}{% endif %}.{% endif %}
   </div>
 </section>
+{% if followup.rows %}
+<section>
+  <h2>Triggered from the {{ short_date(followup.date) }} list</h2>
+  <p class="lede">How each one closed today against yesterday's trigger and stop, and why it is or is not on today's sheet. "Fill" is the trigger, or the open if it gapped above.</p>
+  <div class="panel">
+    <table>
+      <thead><tr><th>Stock</th><th>Trigger</th><th>Stop</th><th>Fill</th><th>Close</th><th>vs fill</th></tr></thead>
+      <tbody>
+      {% for r in followup.rows %}
+        <tr><th><a href="{{ tv(r.ticker) }}">{{ r.ticker }}</a></th><td>{{ price(r.trigger) }}</td><td>{{ price(r.stop) }}</td>
+        <td>{{ price(r.fill) }}</td><td>{{ price(r.close) }}</td>
+        <td class="{{ 'pos' if r.vs_fill > 0 else 'neg' if r.vs_fill < 0 else '' }}">{{ pct(r.vs_fill) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% for r in followup.rows %}
+    <div class="oc">
+      <p class="oc-h"><a href="{{ tv(r.ticker) }}">{{ r.ticker }}</a> <span class="state {{ 'triggered' if r.state == 'holding' else 'failed' if r.state == 'stopped' else 'back_under' }}">{{ r.label }}</span></p>
+      <p class="oc-b">Closed {{ price(r.close) }}, {{ pct(r.vs_trigger) }} from the {{ price(r.trigger) }} trigger. Day's range {{ price(r.low) }} to {{ price(r.high) }}, volume {{ "%.1f"|format(r.vol_mult) }}x the 50-day average. {{ r.notes|join(' ') }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% endif %}
 
 <section>
