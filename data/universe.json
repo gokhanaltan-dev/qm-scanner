@@ -720,12 +720,6 @@
 "industry": "Professional Services"
 },
 {
-"symbol": "AES",
-"name": "The AES Corporation Common Stock",
-"sector": "Industrials",
-"industry": "Electric Utilities: Central"
-},
-{
 "symbol": "AESI",
 "name": "Atlas Energy Solutions Inc. Common Stock",
 "sector": "Industrials",
@@ -1040,8 +1034,8 @@
 {
 "symbol": "AIIO",
 "name": "Robo.ai Inc. Class B Ordinary Shares",
-"sector": "Industrials",
-"industry": "Auto Manufacturing"
+"sector": "Technology",
+"industry": "Computer Software: Prepackaged Software"
 },
 {
 "symbol": "AIIR",
@@ -7674,12 +7668,6 @@
 "industry": "Engineering & Construction"
 },
 {
-"symbol": "CRMT",
-"name": "America's Car-Mart Inc Common Stock",
-"sector": "Consumer Discretionary",
-"industry": "Retail-Auto Dealers and Gas Stations"
-},
-{
 "symbol": "CRNC",
 "name": "Cerence Inc. Common Stock",
 "sector": "Technology",
@@ -9214,12 +9202,6 @@
 "name": "Design Therapeutics Inc. Common Stock",
 "sector": "Health Care",
 "industry": "Biotechnology: Pharmaceutical Preparations"
-},
-{
-"symbol": "DSGR",
-"name": "Distribution Solutions Group Inc. Common Stock",
-"sector": "Consumer Discretionary",
-"industry": "Industrial Specialties"
 },
 {
 "symbol": "DSGX",
@@ -12892,12 +12874,6 @@
 "name": "GoldMining Inc. Common Shares",
 "sector": "Basic Materials",
 "industry": "Precious Metals"
-},
-{
-"symbol": "GLDI",
-"name": "UBS AG ETRACS Gold Shares Covered Call ETNs due February 2 2033",
-"sector": "Finance",
-"industry": "Investment Bankers/Brokers/Service"
 },
 {
 "symbol": "GLE",
@@ -20755,7 +20731,7 @@
 },
 {
 "symbol": "NG",
-"name": "Novagold Resources Inc.",
+"name": "NovaGold Corp Voting Common Stock",
 "sector": "Basic Materials",
 "industry": "Precious Metals"
 },
@@ -20947,9 +20923,9 @@
 },
 {
 "symbol": "NLST",
-"name": "Netlist Inc.",
-"sector": "",
-"industry": ""
+"name": "Netlist Inc. Common Stock",
+"sector": "Technology",
+"industry": "Semiconductors"
 },
 {
 "symbol": "NLY",
@@ -22411,7 +22387,7 @@
 },
 {
 "symbol": "OPHI",
-"name": "CollPlant Biotechnologies Ltd Ordinary Shares",
+"name": "OptiPhi Computing Ltd. Ordinary Shares",
 "sector": "Health Care",
 "industry": "Industrial Specialties"
 },
@@ -23089,7 +23065,7 @@
 },
 {
 "symbol": "PBT",
-"name": "Permian Basin Royalty Trust Common Stock",
+"name": "PBT Land and Minerals Inc. Class A Common Stock",
 "sector": "Energy",
 "industry": "Oil & Gas Production"
 },
@@ -24376,12 +24352,6 @@
 "name": "Parsons Corporation Common Stock",
 "sector": "Technology",
 "industry": "EDP Services"
-},
-{
-"symbol": "PSNL",
-"name": "Personalis Inc. Common Stock",
-"sector": "Health Care",
-"industry": "Medical Specialities"
 },
 {
 "symbol": "PSNY",
@@ -27450,12 +27420,6 @@
 "industry": "Paper"
 },
 {
-"symbol": "SLVO",
-"name": "UBS AG ETRACS Silver Shares Covered Call ETNs due April 21 2033",
-"sector": "Finance",
-"industry": "Investment Bankers/Brokers/Service"
-},
-{
 "symbol": "SLXN",
 "name": "Silexion Therapeutics Corp Ordinary Shares",
 "sector": "Health Care",
@@ -28246,12 +28210,6 @@
 "name": "SSR Mining Inc. Common Stock",
 "sector": "Industrials",
 "industry": "Precious Metals"
-},
-{
-"symbol": "SST",
-"name": "System1 Inc. Class A Common Stock",
-"sector": "Technology",
-"industry": "Computer Software: Programming Data Processing"
 },
 {
 "symbol": "SSTK",
@@ -30988,12 +30946,6 @@
 "name": "USANA Health Sciences Inc. Common Stock",
 "sector": "Health Care",
 "industry": "Medicinal Chemicals and Botanical Products"
-},
-{
-"symbol": "USOI",
-"name": "UBS AG ETRACS Crude Oil Shares Covered Call ETNs due April 24 2037",
-"sector": "Finance",
-"industry": "Investment Bankers/Brokers/Service"
 },
 {
 "symbol": "USPH",
