@@ -918,6 +918,12 @@
 "industry": "Engineering & Construction"
 },
 {
+"symbol": "AGXI",
+"name": "Ace Green Holdings Inc. Common Stock",
+"sector": "Industrials",
+"industry": "Environmental Services"
+},
+{
 "symbol": "AGYS",
 "name": "Agilysys Inc. Common Stock (DE)",
 "sector": "Technology",
@@ -4513,7 +4519,7 @@
 },
 {
 "symbol": "BN",
-"name": "Brookfield Corporation Class A Limited Voting Shares",
+"name": "Brookfield Corporation Ltd. Class A Limited Voting Shares",
 "sector": "Real Estate",
 "industry": "Building operators"
 },
@@ -4564,12 +4570,6 @@
 "name": "Bank Nova Scotia Halifax Pfd 3 Ordinary Shares",
 "sector": "Finance",
 "industry": "Major Banks"
-},
-{
-"symbol": "BNT",
-"name": "Brookfield Wealth Solutions Ltd. Class A Exchangeable Limited Voting Shares",
-"sector": "Finance",
-"industry": "Property-Casualty Insurers"
 },
 {
 "symbol": "BNTC",
@@ -5546,8 +5546,8 @@
 {
 "symbol": "CAPS",
 "name": "Capstone Holding Corp. Common Stock",
-"sector": "Health Care",
-"industry": "Biotechnology: Pharmaceutical Preparations"
+"sector": "Consumer Discretionary",
+"industry": "RETAIL: Building Materials"
 },
 {
 "symbol": "CAQ",
@@ -15804,12 +15804,6 @@
 "industry": "Other Metals and Minerals"
 },
 {
-"symbol": "IPXG",
-"name": "Inflection Point Acquisition Corp. VII Class A Ordinary Shares",
-"sector": "Finance",
-"industry": "Blank Checks"
-},
-{
 "symbol": "IQ",
 "name": "iQIYI Inc. American Depositary Shares",
 "sector": "Consumer Discretionary",
@@ -21529,7 +21523,7 @@
 },
 {
 "symbol": "NVGS",
-"name": "Navigator Holdings Ltd. Ordinary Shares (Marshall Islands)",
+"name": "Navigator Gas plc Ordinary Shares",
 "sector": "Consumer Discretionary",
 "industry": "Marine Transportation"
 },
@@ -24882,6 +24876,12 @@
 "industry": "Auto Manufacturing"
 },
 {
+"symbol": "RACV",
+"name": "Research Alliance Corporation V Ordinary Shares",
+"sector": "",
+"industry": ""
+},
+{
 "symbol": "RADX",
 "name": "Radiopharm Theranostics Limited American Depositary Shares",
 "sector": "Health Care",
@@ -27306,12 +27306,6 @@
 "industry": "Industrial Machinery/Components"
 },
 {
-"symbol": "SLE",
-"name": "Super League Enterprise Inc. Common Stock",
-"sector": "Technology",
-"industry": "EDP Services"
-},
-{
 "symbol": "SLF",
 "name": "Sun Life Financial Inc. Common Stock",
 "sector": "Finance",
@@ -29116,12 +29110,6 @@
 "name": "Atlassian Corporation Class A Common Stock",
 "sector": "Technology",
 "industry": "Computer Software: Prepackaged Software"
-},
-{
-"symbol": "TECH",
-"name": "Bio-Techne Corp Common Stock",
-"sector": "Health Care",
-"industry": "Biotechnology: Biological Products (No Diagnostic Substances)"
 },
 {
 "symbol": "TECK",
