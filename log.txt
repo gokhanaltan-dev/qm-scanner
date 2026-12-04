@@ -1,0 +1,37 @@
+[universe] nasdaq screener: 5592 stocks after the loose price / volume cut
+[patterns-bt] stock list from nasdaq screener: 5592
+
+1 Failed download:
+['ABVX']: OperationalError('database is locked')
+[fetch] 5/28 batches done
+[fetch] 10/28 batches done
+[fetch] 15/28 batches done
+[fetch] 20/28 batches done
+[fetch] 25/28 batches done
+[fetch] 28/28 batches done
+[patterns-bt] download: {'requested': 5593, 'received': 5189, 'missing': 404}
+[fetch] US market still open: ignoring today's unfinished bar
+[patterns-bt] 5188 stocks, 3768 sessions 2011-12-08 to 2026-12-03
+[patterns-bt] 250/5188 stocks, 5024 breakouts, 614s
+[patterns-bt] 500/5188 stocks, 9775 breakouts, 728s
+[patterns-bt] 750/5188 stocks, 14490 breakouts, 828s
+[patterns-bt] 1000/5188 stocks, 19281 breakouts, 938s
+[patterns-bt] 1250/5188 stocks, 24659 breakouts, 1059s
+[patterns-bt] 1500/5188 stocks, 30143 breakouts, 1182s
+[patterns-bt] 1750/5188 stocks, 35424 breakouts, 1299s
+[patterns-bt] 2000/5188 stocks, 39933 breakouts, 1401s
+[patterns-bt] 2250/5188 stocks, 45317 breakouts, 1529s
+[patterns-bt] 2500/5188 stocks, 49893 breakouts, 1630s
+[patterns-bt] 2750/5188 stocks, 54800 breakouts, 1738s
+[patterns-bt] 3000/5188 stocks, 59925 breakouts, 1858s
+[patterns-bt] 3250/5188 stocks, 64807 breakouts, 1971s
+[patterns-bt] 3500/5188 stocks, 69467 breakouts, 2076s
+[patterns-bt] 3750/5188 stocks, 74690 breakouts, 2199s
+[patterns-bt] 4000/5188 stocks, 79366 breakouts, 2298s
+[patterns-bt] 4250/5188 stocks, 84307 breakouts, 2409s
+[patterns-bt] 4500/5188 stocks, 89006 breakouts, 2518s
+[patterns-bt] 4750/5188 stocks, 94690 breakouts, 2647s
+[patterns-bt] 5000/5188 stocks, 100080 breakouts, 2767s
+[patterns-bt] done: 103680 breakouts in 2849s
+/home/runner/work/qm-scanner/qm-scanner/backtest/patterns_analyse.py:70: DtypeWarning: Columns (16: above200) have mixed types. Specify dtype option on import or set low_memory=False.
+  df = pd.read_csv(f / "breakouts.csv", dtype={"date": str, "found": str})
