@@ -9888,6 +9888,12 @@
 "industry": "Industrial Machinery/Components"
 },
 {
+"symbol": "ELRY",
+"name": "Elroy Air Inc. Common Stock",
+"sector": "",
+"industry": ""
+},
+{
 "symbol": "ELS",
 "name": "Equity Lifestyle Properties Inc. Common Stock",
 "sector": "Real Estate",
@@ -28528,6 +28534,12 @@
 "name": "Sunrise Realty Trust Inc. Common Stock",
 "sector": "Real Estate",
 "industry": "Real Estate Investment Trusts"
+},
+{
+"symbol": "SUPA",
+"name": "Superplanet Inc. Common Stock",
+"sector": "",
+"industry": ""
 },
 {
 "symbol": "SUPN",
