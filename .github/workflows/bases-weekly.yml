@@ -47,6 +47,9 @@ jobs:
       - name: Rebuild the daily page from its last scan
         run: python -m scanner.build --render
 
+      - name: Rebuild the chart-pattern page from its last scan
+        run: python -m scanner.patterns_scan --render
+
       - name: Save the base log
         run: |
           git config user.name "qm-scanner-bot"

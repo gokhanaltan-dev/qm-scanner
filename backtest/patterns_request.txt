@@ -1,1 +1,1 @@
-run 1: first full replay, 2026-12-04
+run 2: negation at the last swing low, 2026-12-04

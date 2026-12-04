@@ -62,6 +62,10 @@ jobs:
         if: steps.check.outputs.updated == 'true'
         run: python -m scanner.bases_scan --render
 
+      - name: Rebuild the chart-pattern page from its last scan
+        if: steps.check.outputs.updated == 'true'
+        run: python -m scanner.patterns_scan --render
+
       - uses: actions/configure-pages@v5
         if: steps.check.outputs.updated == 'true'
 

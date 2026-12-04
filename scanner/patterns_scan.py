@@ -1,0 +1,323 @@
+"""Daily chart-pattern scan (Tech Charts style) and its page at /patterns/.
+
+    python -m scanner.patterns_scan            # live data (after the US close)
+    python -m scanner.patterns_scan --render   # rebuild the page from data/patterns_latest.json
+
+What it does each evening:
+  1. Finds stocks inside a classical pattern whose close is within 8% of the boundary
+     (the watchlist), on both sides: breakouts (long) and breakdowns (short).
+  2. Finds breakouts confirmed in the last five sessions (a daily close 3% through the
+     boundary of a pattern that was live the session before).
+  3. Adds every confirmation to data/patterns_breakouts.csv and follows each one to its
+     price target, its negation level or a year: the Breakouts page.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import datetime, timezone
+
+import numpy as np
+import pandas as pd
+
+from . import config as C
+from . import patterns as P
+
+HISTORY_DAYS = 365 * 3 + 60
+LOG = "patterns_breakouts.csv"
+CONFIRM_WINDOW = 5          # sessions: "confirmed this week"
+CHART_PAD = 40              # sessions shown before the pattern starts
+MAX_CARDS = {"bull": 20, "bear": 10}
+MAX_TABLE = {"bull": 40, "bear": 25}
+
+
+def _log(msg: str) -> None:
+    print(f"[patterns] {msg}", flush=True)
+
+
+def settings() -> tuple[dict, dict]:
+    full = C.load()
+    return {**P.DEFAULTS, **(full.get("patterns") or {})}, full
+
+
+def _ema(x: np.ndarray, n: int) -> np.ndarray:
+    return pd.Series(x).ewm(span=n, adjust=False, min_periods=n).mean().to_numpy()
+
+
+def _r(x, nd=4):
+    return None if x is None or not np.isfinite(x) else round(float(x), nd)
+
+
+def chart(a: dict, dates, start: int, end: int, ema: np.ndarray) -> dict:
+    s = max(0, start - CHART_PAD)
+    sl = slice(s, end + 1)
+    return {"dates": [d for d in dates[sl]],
+            "open": [_r(x) for x in a["o"][sl]], "high": [_r(x) for x in a["h"][sl]],
+            "low": [_r(x) for x in a["l"][sl]], "close": [_r(x) for x in a["c"][sl]],
+            "volume": [_r(x, 0) for x in a["v"][sl]], "ema200": [_r(x) for x in ema[sl]],
+            "start": start - s}
+
+
+def priority(p: dict, ctx: dict) -> float:
+    """Ordering for the watchlist (not odds): longer patterns, more tests, closer to the
+    boundary, and on the right side of the 200-day average rank higher. Settled by the
+    backtest's findings: length and trend were what mattered."""
+    length = min(p["days"] / 260, 1.5)
+    near = max(0.0, 1 - max(p["dist"], 0) / 0.08)
+    trend = 1.0 if ctx["with_trend"] else 0.0
+    tests = min(p["tests"], 5) / 5
+    return round(40 * length / 1.5 + 25 * near + 20 * trend + 15 * tests, 1)
+
+
+def describe(p: dict, ctx: dict, confirmed_on: str | None = None) -> str:
+    months = max(1, round(p["days"] / 21))
+    side = p["side"]
+    lvl = "resistance" if side == "bull" else "support"
+    move = "breakout" if side == "bull" else "breakdown"
+    word = "above" if side == "bull" else "below"
+    head = (f"Price chart formed a {months} month-long {p['name'].lower()} with the horizontal "
+            f"boundary acting as {lvl} at {p['boundary']:.2f}. ")
+    if confirmed_on:
+        tail = (f"The daily close {word} {p['confirm_at']:.2f} on {confirmed_on} confirmed the "
+                f"{move} with the price target of {p['target']:.2f}. Negation level {p['negation']:.2f}.")
+    else:
+        tail = (f"A daily close {word} {p['confirm_at']:.2f} will confirm the {move} with the "
+                f"price target of {p['target']:.2f}. Negation level {p['negation']:.2f}.")
+    txt = head + tail
+    return txt.replace("h&s", "H&S")
+
+
+def analyse(bars: dict, meta: pd.DataFrame, cfg: dict, full: dict) -> dict:
+    c = bars["Close"]
+    dates = [d.strftime("%Y-%m-%d") for d in c.index]
+    e = len(c) - 1
+    spy = c["SPY"].to_numpy(dtype=float)
+    spy200 = _ema(spy, 200)
+    regime = {}
+    for t in ("SPY", "QQQ", "IWM"):
+        if t in c:
+            x = c[t].to_numpy(dtype=float)
+            m = _ema(x, 200)
+            regime[t] = {"close": float(x[e]), "ema200": float(m[e]), "vs": float(x[e] / m[e] - 1)}
+    up = regime["SPY"]["vs"] > 0
+    info = meta.set_index("symbol").to_dict("index") if len(meta) else {}
+    no_trade = set(full["no_trade"])
+    watch = {"bull": [], "bear": []}
+    fresh = {"bull": [], "bear": []}
+    scanned = 0
+    dv = (c * bars["Volume"]).rolling(50, min_periods=30).mean()
+    for t in c.columns:
+        if t in ("SPY", "QQQ", "IWM") or t in no_trade:
+            continue
+        x = c[t].to_numpy(dtype=float)
+        if not np.isfinite(x[e]) or x[e] < cfg["min_price"] or not dv[t].iloc[e] >= cfg["min_dollar_volume"]:
+            continue
+        scanned += 1
+        a = P.prepare(*(bars[f][t].to_numpy(dtype=float) for f in ("Open", "High", "Low", "Close", "Volume")))
+        ema = _ema(x, 200)
+        i = info.get(t, {})
+        base = {"ticker": t, "company": i.get("name", ""), "sector": i.get("sector", ""),
+                "industry": i.get("industry", ""), "close": float(x[e]),
+                "dollar_vol": float(dv[t].iloc[e])}
+        for side in ("bull", "bear"):
+            sign = 1 if side == "bull" else -1
+            try:
+                # confirmed in the last few sessions?
+                hit = None
+                for d in range(e - CONFIRM_WINDOW + 1, e + 1):
+                    p = P.active(a, d, side, cfg)
+                    if p is not None and P.confirmed(a, d, p):
+                        hit = (d, p)
+                        break
+                if hit:
+                    d, p = hit
+                    bo = P.breakout_day(a, d, p)
+                    fw = P.follow(a, p, bo, cfg)
+                    ctx = {"with_trend": bool(sign * (x[d] - ema[d]) > 0 and (up if side == "bull" else not up)),
+                           "above200": bool(x[d] > ema[d])}
+                    fresh[side].append({**base, **_pat(p), "confirm_date": dates[d],
+                                        "found_date": dates[p["found"]], "lfd": bo["lfd_level"],
+                                        "lfd_date": dates[bo["lfd"]], "entry": bo["close"],
+                                        "vol_mult": _r(bo["vol_mult"], 2), "follow": fw, **ctx,
+                                        "priority": priority(p, ctx),
+                                        "text": describe(p, ctx, _day(dates[d])),
+                                        "_chart": chart(a, dates, p["start"], e, ema)})
+                    continue
+                ps = P.detect_all(a, e, side, cfg)
+                p = P.best(ps, cfg)
+                if p is None or p["dist"] > cfg["watch_within"]:
+                    continue
+                ctx = {"with_trend": bool(sign * (x[e] - ema[e]) > 0 and (up if side == "bull" else not up)),
+                       "above200": bool(x[e] > ema[e])}
+                watch[side].append({**base, **_pat(p), "found_date": dates[e], **ctx,
+                                    "priority": priority(p, ctx), "text": describe(p, ctx),
+                                    "_chart": chart(a, dates, p["start"], e, ema)})
+            except Exception as err:          # one bad series never stops the scan
+                _log(f"{t} {side}: {err}")
+    for side in ("bull", "bear"):
+        watch[side].sort(key=lambda r: -r["priority"])
+        fresh[side].sort(key=lambda r: (r["confirm_date"], r["priority"]), reverse=True)
+        for r in watch[side][MAX_CARDS[side]:]:
+            r.pop("_chart", None)
+        watch[side] = watch[side][:MAX_TABLE[side]]
+    return {"asof": dates[e], "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+            "regime": regime, "market_up": up, "watch": watch, "fresh": fresh,
+            "counts": {"scanned": scanned}, "settings": cfg, "account": full["account"]}
+
+
+def _day(iso: str) -> str:
+    d = datetime.strptime(iso, "%Y-%m-%d")
+    return f"{d.day} {d:%B}"
+
+
+def _pat(p: dict) -> dict:
+    keep = ("side", "kind", "name", "boundary", "confirm_at", "target", "extreme", "negation",
+            "days", "height", "tests", "reversal", "dist")
+    return {k: p[k] for k in keep}
+
+
+# ---------------------------------------------------------------------------
+# The breakout log: every confirmation, followed to target / negation
+# ---------------------------------------------------------------------------
+LOG_COLS = ["ticker", "side", "name", "kind", "found_date", "confirm_date", "lfd_date",
+            "boundary", "confirm_at", "target", "negation", "lfd", "entry", "days_pattern",
+            "with_trend", "status", "type", "resolved_date", "best", "worst", "ret"]
+
+
+def update_log(payload: dict, bars: dict, cfg: dict) -> dict:
+    path = C.DATA / LOG
+    log = pd.read_csv(path, dtype=str) if path.exists() else pd.DataFrame(columns=LOG_COLS)
+    have = set(zip(log["ticker"], log["side"], log["confirm_date"])) if len(log) else set()
+    new = []
+    for side in ("bull", "bear"):
+        for r in payload["fresh"][side]:
+            key = (r["ticker"], side, r["confirm_date"])
+            if key in have:
+                continue
+            new.append({"ticker": r["ticker"], "side": side, "name": r["name"], "kind": r["kind"],
+                        "found_date": r["found_date"], "confirm_date": r["confirm_date"],
+                        "lfd_date": r["lfd_date"], "boundary": round(r["boundary"], 4),
+                        "confirm_at": round(r["confirm_at"], 4), "target": round(r["target"], 4),
+                        "negation": round(r["negation"], 4), "lfd": round(r["lfd"], 4),
+                        "entry": round(r["entry"], 4), "days_pattern": r["days"],
+                        "with_trend": r["with_trend"], "status": "open"})
+    if new:
+        log = pd.concat([log, pd.DataFrame(new)], ignore_index=True)
+    # re-score every breakout still open (and refresh the rest cheaply)
+    c = bars["Close"]
+    idx = {d.strftime("%Y-%m-%d"): i for i, d in enumerate(c.index)}
+    rows = []
+    for _, r in log.iterrows():
+        r = r.to_dict()
+        t, side = r["ticker"], r["side"]
+        if r.get("status") in ("target", "negated", "expired") or t not in c or r["confirm_date"] not in idx:
+            rows.append(r)
+            continue
+        a = P.prepare(*(bars[f][t].to_numpy(dtype=float) for f in ("Open", "High", "Low", "Close", "Volume")))
+        d = idx[r["confirm_date"]]
+        p = {"side": side, "boundary": float(r["boundary"]), "target": float(r["target"]),
+             "negation": float(r["negation"])}
+        bo = {"day": d, "lfd_level": float(r["lfd"]), "close": float(r["entry"])}
+        fw = P.follow(a, p, bo, cfg)
+        r.update(status=fw["status"], type="" if fw["type"] is None else int(fw["type"]),
+                 resolved_date="" if fw["resolved"] is None else c.index[fw["resolved"]].strftime("%Y-%m-%d"),
+                 best=round(fw["best"], 4), worst=round(fw["worst"], 4), ret=round(fw["ret"], 4),
+                 last=round(float(a["c"][len(a["c"]) - 1]), 4))
+        rows.append(r)
+    log = pd.DataFrame(rows)
+    C.DATA.mkdir(exist_ok=True)
+    log.to_csv(path, index=False)
+    return summarise_log(log)
+
+
+def summarise_log(log: pd.DataFrame) -> dict:
+    out = {"rows": [], "sides": {}}
+    if not len(log):
+        return out
+    log = log.copy()
+    for side in ("bull", "bear"):
+        g = log[log["side"] == side]
+        done = g[g["status"].isin(["target", "negated"])]
+        n_t = int((done["status"] == "target").sum())
+        types = pd.to_numeric(g["type"], errors="coerce")
+        out["sides"][side] = {
+            "total": int(len(g)), "open": int((g["status"] == "open").sum()),
+            "target": n_t, "negated": int((done["status"] == "negated").sum()),
+            "expired": int((g["status"] == "expired").sum()),
+            "success": round(n_t / len(done) * 100, 1) if len(done) else None,
+            "type1": int((types == 1).sum()), "type2": int((types == 2).sum()),
+            "type3": int((types == 3).sum()),
+        }
+    recent = log.sort_values("confirm_date", ascending=False).head(80)
+    out["rows"] = json.loads(recent.to_json(orient="records"))
+    return out
+
+
+# ---------------------------------------------------------------------------
+def _plain(x):
+    if isinstance(x, dict):
+        return {k: _plain(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_plain(v) for v in x]
+    if isinstance(x, (np.floating, np.integer, np.bool_)):
+        x = x.item()
+    if isinstance(x, float) and x != x:
+        return None
+    return x
+
+
+def attach_backtest(payload: dict) -> None:
+    path = C.ROOT / "backtest" / "patterns_summary.json"
+    payload["backtest"] = json.loads(path.read_text()) if path.exists() else None
+
+
+def write_page(payload: dict) -> None:
+    from . import patterns_render
+    out = C.SITE / "patterns"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "index.html").write_text(patterns_render.page(payload), encoding="utf-8")
+
+
+def run() -> dict:
+    cfg, full = settings()
+    from . import fetch, universe
+    meta, source = universe.load(C.DATA / "universe.json", cfg["min_price"], cfg["min_dollar_volume"])
+    logged = []
+    if (C.DATA / LOG).exists():
+        lg = pd.read_csv(C.DATA / LOG, dtype=str)
+        logged = sorted(set(lg.loc[lg["status"] == "open", "ticker"]))
+    tickers = ["SPY", "QQQ", "IWM"] + sorted(set(meta["symbol"]) | set(logged) - {"SPY", "QQQ", "IWM"})
+    bars, health = fetch.fetch_bars(tickers, HISTORY_DAYS, min_bars=120)
+    if not bars or "SPY" not in bars["Close"]:
+        raise RuntimeError("Daily download failed: no data for SPY. Nothing was published.")
+    if health["received"] < 0.6 * health["requested"]:
+        raise RuntimeError(f"Daily download too thin ({health['received']} of {health['requested']}).")
+    bars = fetch.align(bars, "SPY")
+    payload = analyse(bars, meta, cfg, full)
+    payload["health"] = {"stock_list": source, **health}
+    payload["tracker"] = update_log(payload, bars, cfg)
+    attach_backtest(payload)
+    C.DATA.mkdir(exist_ok=True)
+    (C.DATA / "patterns_latest.json").write_text(json.dumps(_plain(payload), separators=(",", ":")))
+    write_page(payload)
+    _log(f"{payload['asof']}: watch {len(payload['watch']['bull'])} long / {len(payload['watch']['bear'])} short, "
+         f"confirmed {len(payload['fresh']['bull'])} / {len(payload['fresh']['bear'])}")
+    return payload
+
+
+def rerender() -> None:
+    path = C.DATA / "patterns_latest.json"
+    if not path.exists():
+        _log("no saved pattern scan yet: page not built")
+        return
+    payload = json.loads(path.read_text())
+    attach_backtest(payload)
+    write_page(payload)
+    _log(f"page rebuilt from the {payload['asof']} scan")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--render", action="store_true")
+    args = ap.parse_args()
+    rerender() if args.render else run()

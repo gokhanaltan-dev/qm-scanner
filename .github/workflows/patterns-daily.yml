@@ -1,0 +1,82 @@
+name: Daily chart-pattern scan
+
+on:
+  schedule:
+    # 23:10 UTC, Monday to Friday: after the US close and after the daily breakout scan
+    - cron: "10 23 * * 1-5"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - "scanner/patterns*.py"
+      - "backtest/patterns_summary.json"
+      - ".github/workflows/patterns-daily.yml"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish-page
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: github-pages
+      url: ${{ steps.first_try.outputs.page_url || steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Run the chart-pattern scan
+        run: python -m scanner.patterns_scan
+
+      - name: Rebuild the daily page from its last scan
+        run: python -m scanner.build --render
+
+      - name: Rebuild the long-base page from its last weekly scan
+        run: python -m scanner.bases_scan --render
+
+      - name: Save the pattern log
+        run: |
+          git config user.name "qm-scanner-bot"
+          git config user.email "qm-scanner-bot@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+          else
+            git commit -m "Pattern scan $(date -u +%F)"
+            git pull --rebase --autostash -X theirs
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - id: first_try
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      # GitHub sometimes cannot find the uploaded page on the first try
+      - if: steps.first_try.outcome == 'failure'
+        run: sleep 45
+
+      - id: deployment
+        if: steps.first_try.outcome == 'failure'
+        uses: actions/deploy-pages@v4

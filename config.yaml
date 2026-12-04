@@ -48,3 +48,13 @@ bases:
   min_drawdown: 0.5        # reversal type: fell at least 50% from the old high
   ready_within: 0.15       # ready when within 15% of the trigger
   max_stop_pct: 25         # stops are never more than 25% below the entry
+
+# Classical chart patterns (the /patterns/ page, scanned every weekday after the close).
+# Any setting in scanner/patterns.py DEFAULTS can be overridden here.
+patterns:
+  min_price: 5             # dollars
+  min_dollar_volume: 5000000   # 50-day average daily dollar volume
+  min_days: 40             # shortest pattern, sessions (about 2 months)
+  max_days: 520            # longest pattern (about 2 years)
+  confirm: 0.03            # breakout = daily close 3% through the boundary
+  watch_within: 0.08       # watchlist: close within 8% of the boundary

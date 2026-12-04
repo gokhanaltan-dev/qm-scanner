@@ -16,8 +16,9 @@ Rules, as Tech Charts states them:
   * Price target = the pattern's height (boundary to the extreme inside the pattern),
     added to the boundary (subtracted for breakdowns).
   * Target area = 80% to 100% of the way to the target.
-  * Negation level: here, the extreme of the last swing inside the pattern (the right
-    shoulder of an H&S, the handle of a cup, the last low of a triangle or rectangle).
+  * Negation level: here, the last swing low inside the pattern (lowest bar within 5
+    sessions either side), i.e. the right shoulder of an H&S, the handle of a cup, the last low of a
+    triangle or rectangle.
     A daily close beyond it means the pattern failed.
   * Last full day: the bar before the first close beyond the boundary. Its low is the
     tight stop for those who use one, and it separates Type 2 from Type 3 breakouts:
@@ -94,6 +95,15 @@ def _piv(a: dict, side: str, k: int) -> np.ndarray:
     return a[key]
 
 
+def _lpiv(a: dict, side: str, k: int) -> np.ndarray:
+    """Swing lows (k days either side) in this side's frame."""
+    key = "lpiv_" + side
+    if key not in a:
+        with np.errstate(invalid="ignore"):
+            a[key] = pivots(-a[side]["l"], k)
+    return a[key]
+
+
 # ---------------------------------------------------------------------------
 # Detection in the bullish frame (boundary = resistance above price)
 # ---------------------------------------------------------------------------
@@ -102,7 +112,7 @@ def _why(cfg, msg, j):
         print("   skip", j, msg)
 
 
-def _detect(h, l, c, piv, e: int, cfg: dict) -> list[dict]:
+def _detect(h, l, c, piv, lpiv, e: int, cfg: dict) -> list[dict]:
     k = cfg["pivot_k"]
     tol, spike = cfg["touch_tol"], cfg["spike_tol"]
     if e < cfg["min_days"] + 2 * k or not np.isfinite(c[e]):
@@ -193,6 +203,13 @@ def _detect(h, l, c, piv, e: int, cfg: dict) -> list[dict]:
         if last_low is None:
             _why(cfg, 'if last_low is None:', j if "j" in dir() else None)
             continue
+        # negation: the last swing low (5 days either side) since the pattern low,
+        # i.e. the right shoulder, the handle or the last low of a range
+        k2 = k
+        sw = iL + np.flatnonzero(lpiv[iL:max(iL, e - k2 + 1)])
+        sw = [i for i in sw if l[i] < c[e]]
+        if sw:
+            last_low_i, last_low = int(sw[-1]), float(l[sw[-1]])
         shape = _shape(h, l, c, s, e, R, L, iL, from_above, done_tests, live, troughs, cfg)
         if shape is None:
             _why(cfg, 'if shape is None:', j if "j" in dir() else None)
@@ -258,11 +275,12 @@ def _shape(h, l, c, s, e, R, L, iL, from_above, done_tests, live, troughs, cfg) 
 # Public: a pattern for one side, in ordinary prices
 # ---------------------------------------------------------------------------
 def _to_prices(a: dict, e: int, side: str, p: dict, cfg: dict) -> dict | None:
+    neg_raw = p["neg"]
     if side == "bull":
-        R, ext, neg = p["R"], p["L"], p["neg"]
+        R, ext, neg = p["R"], p["L"], neg_raw
         target = R + (R - ext)
     else:
-        R, ext, neg = 1 / p["R"], 1 / p["L"], 1 / p["neg"]
+        R, ext, neg = 1 / p["R"], 1 / p["L"], 1 / neg_raw
         target = R - (ext - R)
         if target <= 0:
             return None
@@ -291,7 +309,8 @@ def detect_all(a: dict, e: int, side: str, cfg: dict) -> list[dict]:
     """Every pattern on this side, nearest boundary first."""
     v = a[side]
     piv = _piv(a, side, cfg["pivot_k"])
-    out = [_to_prices(a, e, side, p, cfg) for p in _detect(v["h"], v["l"], v["c"], piv, e, cfg)]
+    lpiv = _lpiv(a, side, cfg["pivot_k"])
+    out = [_to_prices(a, e, side, p, cfg) for p in _detect(v["h"], v["l"], v["c"], piv, lpiv, e, cfg)]
     return [p for p in out if p is not None]
 
 
