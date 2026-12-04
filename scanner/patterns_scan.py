@@ -27,7 +27,7 @@ HISTORY_DAYS = 365 * 3 + 60
 LOG = "patterns_breakouts.csv"
 CONFIRM_WINDOW = 5          # sessions: "confirmed this week"
 CHART_PAD = 40              # sessions shown before the pattern starts
-MAX_CARDS = {"bull": 20, "bear": 10}
+MAX_CARDS = {"bull": 20, "bear": 6}
 MAX_TABLE = {"bull": 40, "bear": 25}
 
 
@@ -58,15 +58,25 @@ def chart(a: dict, dates, start: int, end: int, ema: np.ndarray) -> dict:
             "start": start - s}
 
 
+def context(x, ema, spy, up_market, d, side, dvol, p, cfg) -> dict:
+    """Trend, leadership and liquidity on day d, and the grade they add up to."""
+    sign = 1 if side == "bull" else -1
+    rs = float((x[d] / x[d - 126]) / (spy[d] / spy[d - 126]) - 1) if d >= 126 and x[d - 126] > 0 else float("nan")
+    with_trend = bool(sign * (x[d] - ema[d]) > 0 and (up_market if side == "bull" else not up_market))
+    checks = {"long": p["days"] >= cfg["grade_min_days"], "trend": with_trend,
+              "leader": bool(np.isfinite(rs) and rs > 0),
+              "liquid": bool(dvol >= cfg["grade_min_dollar_volume"])}
+    grade = "A" if side == "bull" and all(checks.values()) else ""
+    return {"with_trend": with_trend, "above200": bool(x[d] > ema[d]), "rs126": rs,
+            "checks": checks, "grade": grade}
+
+
 def priority(p: dict, ctx: dict) -> float:
-    """Ordering for the watchlist (not odds): longer patterns, more tests, closer to the
-    boundary, and on the right side of the 200-day average rank higher. Settled by the
-    backtest's findings: length and trend were what mattered."""
-    length = min(p["days"] / 260, 1.5)
+    """Ordering (not odds): grade A first, then longer patterns, then closer to the
+    boundary. In the backtest, length, trend and leadership were what mattered."""
+    length = min(p["days"] / 260, 1.5) / 1.5
     near = max(0.0, 1 - max(p["dist"], 0) / 0.08)
-    trend = 1.0 if ctx["with_trend"] else 0.0
-    tests = min(p["tests"], 5) / 5
-    return round(40 * length / 1.5 + 25 * near + 20 * trend + 15 * tests, 1)
+    return round(50 * (ctx["grade"] == "A") + 30 * length + 10 * near + 10 * sum(ctx["checks"].values()) / 4, 1)
 
 
 def describe(p: dict, ctx: dict, confirmed_on: str | None = None) -> str:
@@ -92,7 +102,6 @@ def analyse(bars: dict, meta: pd.DataFrame, cfg: dict, full: dict) -> dict:
     dates = [d.strftime("%Y-%m-%d") for d in c.index]
     e = len(c) - 1
     spy = c["SPY"].to_numpy(dtype=float)
-    spy200 = _ema(spy, 200)
     regime = {}
     for t in ("SPY", "QQQ", "IWM"):
         if t in c:
@@ -133,8 +142,7 @@ def analyse(bars: dict, meta: pd.DataFrame, cfg: dict, full: dict) -> dict:
                     d, p = hit
                     bo = P.breakout_day(a, d, p)
                     fw = P.follow(a, p, bo, cfg)
-                    ctx = {"with_trend": bool(sign * (x[d] - ema[d]) > 0 and (up if side == "bull" else not up)),
-                           "above200": bool(x[d] > ema[d])}
+                    ctx = context(x, ema, spy, up, d, side, float(dv[t].iloc[d]), p, cfg)
                     fresh[side].append({**base, **_pat(p), "confirm_date": dates[d],
                                         "found_date": dates[p["found"]], "lfd": bo["lfd_level"],
                                         "lfd_date": dates[bo["lfd"]], "entry": bo["close"],
@@ -147,8 +155,7 @@ def analyse(bars: dict, meta: pd.DataFrame, cfg: dict, full: dict) -> dict:
                 p = P.best(ps, cfg)
                 if p is None or p["dist"] > cfg["watch_within"]:
                     continue
-                ctx = {"with_trend": bool(sign * (x[e] - ema[e]) > 0 and (up if side == "bull" else not up)),
-                       "above200": bool(x[e] > ema[e])}
+                ctx = context(x, ema, spy, up, e, side, float(dv[t].iloc[e]), p, cfg)
                 watch[side].append({**base, **_pat(p), "found_date": dates[e], **ctx,
                                     "priority": priority(p, ctx), "text": describe(p, ctx),
                                     "_chart": chart(a, dates, p["start"], e, ema)})
@@ -156,10 +163,18 @@ def analyse(bars: dict, meta: pd.DataFrame, cfg: dict, full: dict) -> dict:
                 _log(f"{t} {side}: {err}")
     for side in ("bull", "bear"):
         watch[side].sort(key=lambda r: -r["priority"])
-        fresh[side].sort(key=lambda r: (r["confirm_date"], r["priority"]), reverse=True)
-        for r in watch[side][MAX_CARDS[side]:]:
-            r.pop("_chart", None)
-        watch[side] = watch[side][:MAX_TABLE[side]]
+        fresh[side].sort(key=lambda r: (-r["priority"], r["confirm_date"]))
+        # charts only for the cards: grade A on the long side, the top few on the short side
+        for lst in (watch[side], fresh[side]):
+            n = 0
+            for r in lst:
+                show = (r["grade"] == "A") if side == "bull" else True
+                if show and n < MAX_CARDS[side]:
+                    n += 1
+                else:
+                    r.pop("_chart", None)
+        watch[side] = [r for r in watch[side] if "_chart" in r] + \
+                      [r for r in watch[side] if "_chart" not in r][:MAX_TABLE[side]]
     return {"asof": dates[e], "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
             "regime": regime, "market_up": up, "watch": watch, "fresh": fresh,
             "counts": {"scanned": scanned}, "settings": cfg, "account": full["account"]}
@@ -181,7 +196,7 @@ def _pat(p: dict) -> dict:
 # ---------------------------------------------------------------------------
 LOG_COLS = ["ticker", "side", "name", "kind", "found_date", "confirm_date", "lfd_date",
             "boundary", "confirm_at", "target", "negation", "lfd", "entry", "days_pattern",
-            "with_trend", "status", "type", "resolved_date", "best", "worst", "ret"]
+            "with_trend", "grade", "status", "type", "resolved_date", "best", "worst", "ret"]
 
 
 def update_log(payload: dict, bars: dict, cfg: dict) -> dict:
@@ -200,7 +215,7 @@ def update_log(payload: dict, bars: dict, cfg: dict) -> dict:
                         "confirm_at": round(r["confirm_at"], 4), "target": round(r["target"], 4),
                         "negation": round(r["negation"], 4), "lfd": round(r["lfd"], 4),
                         "entry": round(r["entry"], 4), "days_pattern": r["days"],
-                        "with_trend": r["with_trend"], "status": "open"})
+                        "with_trend": r["with_trend"], "grade": r["grade"], "status": "open"})
     if new:
         log = pd.concat([log, pd.DataFrame(new)], ignore_index=True)
     # re-score every breakout still open (and refresh the rest cheaply)
@@ -235,8 +250,10 @@ def summarise_log(log: pd.DataFrame) -> dict:
     if not len(log):
         return out
     log = log.copy()
-    for side in ("bull", "bear"):
-        g = log[log["side"] == side]
+    grade = log["grade"].fillna("") if "grade" in log else pd.Series("", index=log.index)
+    groups = {"A": log[(log["side"] == "bull") & (grade == "A")],
+              "bull": log[log["side"] == "bull"], "bear": log[log["side"] == "bear"]}
+    for side, g in groups.items():
         done = g[g["status"].isin(["target", "negated"])]
         n_t = int((done["status"] == "target").sum())
         types = pd.to_numeric(g["type"], errors="coerce")

@@ -52,6 +52,11 @@ DEFAULTS = {
     "carry_days": 25,            # a pattern found up to 25 sessions ago can still confirm
     "target_area": 0.8,
     "max_track_days": 252,       # breakouts unresolved after a year are closed as "expired"
+    # Grade A (long side), from the backtest: a pattern of 6 months or more, the stock and
+    # the S&P 500 above their 200-day EMA, the stock ahead of the S&P 500 over 6 months,
+    # and $20m a day of trading
+    "grade_min_days": 126,
+    "grade_min_dollar_volume": 2e7,
 }
 
 BULL_NAMES = {"hs": "H&S bottom", "cup": "Cup & handle", "asc": "Ascending triangle",

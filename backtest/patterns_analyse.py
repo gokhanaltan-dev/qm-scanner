@@ -47,6 +47,13 @@ def table(df: pd.DataFrame, by, order=None) -> list[dict]:
     return out
 
 
+def grade_a(d: pd.DataFrame) -> pd.Series:
+    """The page's grade A: pattern of 6 months+, stock and S&P 500 above their 200-day EMA,
+    stock ahead of the S&P 500 over 6 months, $20m a day."""
+    return ((d["days_pattern"] >= 126) & (d["trend"] == "both with it") & (d["rs126"] > 0)
+            & (d["dvol"] >= 2e7))
+
+
 def bands(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df["length"] = pd.cut(df["days_pattern"], [0, 65, 130, 260, 600],
@@ -67,7 +74,9 @@ def bands(df: pd.DataFrame) -> pd.DataFrame:
 
 def main(folder: str) -> None:
     f = Path(folder)
-    df = pd.read_csv(f / "breakouts.csv", dtype={"date": str, "found": str})
+    df = pd.read_csv(f / "breakouts.csv", dtype={"date": str, "found": str}, low_memory=False)
+    for col in ("above200", "spy_up"):
+        df[col] = df[col].astype(str) == "True"
     run = json.loads((f / "run.json").read_text()) if (f / "run.json").exists() else {}
     closed = bands(df[df["status"] != "open"])
     summ = {"run": run, "sides": {}}
@@ -93,11 +102,20 @@ def main(folder: str) -> None:
         # the combination the page uses for its "best" filter
         good = d[(d["trend"] == "both with it")]
         s["with_trend"] = stats(good)
+        if side == "bull":
+            ga = d[grade_a(d)]
+            s["grade_a"] = stats(ga)
+            s["grade_a_pattern"] = table(ga, "name")
+            gh = ga["date"].sort_values().iloc[len(ga) // 2] if len(ga) else ""
+            s["grade_a_halves"] = [stats(ga[ga["date"] < gh]), stats(ga[ga["date"] >= gh])]
+            s["grade_a_year"] = table(ga, "year")
         half = d["date"].sort_values().iloc[len(d) // 2]
         s["first_half"] = stats(d[d["date"] < half])
         s["second_half"] = stats(d[d["date"] >= half])
         summ["sides"][side] = s
         md.append(f"\n## {'Breakouts (long)' if side == 'bull' else 'Breakdowns (short)'}\n")
+        if "grade_a" in s:
+            md.append(f"Grade A: {s['grade_a']}\n\nGrade A halves: {s['grade_a_halves']}\n")
         md.append(f"All: {s['all']}\n\nWith the trend (market and stock on the right side of "
                   f"their 200-day EMA): {s['with_trend']}\n\nFirst half: {s['first_half']}\n\n"
                   f"Second half: {s['second_half']}\n")
