@@ -28,7 +28,7 @@ LOG = "patterns_breakouts.csv"
 CONFIRM_WINDOW = 5          # sessions: "confirmed this week"
 CHART_PAD = 40              # sessions shown before the pattern starts
 MAX_CARDS = {"bull": 20, "bear": 6}
-MAX_TABLE = {"bull": 50, "bear": 30}
+MAX_TABLE = {"bull": 35, "bear": 20}
 
 
 def _log(msg: str) -> None:

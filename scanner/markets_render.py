@@ -120,7 +120,7 @@ TEMPLATE = r"""<!doctype html>
 {% if events %}
 <section>
   <h2>Patterns on the big picture</h2>
-  <p class="lede">Indexes, sectors, industries and assets that confirmed a classical pattern in the last five sessions, or are within 10% of a boundary. Same rules as the stock page: a daily close 3% through the boundary confirms it.</p>
+  <p class="lede">Indexes, sectors, industries and assets that confirmed a classical pattern in the last five sessions, or are within 3% of the confirmation level (patterns further away are noted under each chart below). Same rules as the stock page: a daily close 3% through the boundary confirms it.</p>
   {% for r in events %}
   <article class="panel setup {{ 'bear' if r.pattern.side == 'bear' }}">
     <header><div>
@@ -165,7 +165,7 @@ TEMPLATE = r"""<!doctype html>
         <td class="{{ 'pos' if (r.rs6 or 0) > 0 else 'neg' }}">{{ p(r.rs6) }}</td><td>{{ p(r.m3) }}</td><td>{{ p(r.m1) }}</td><td>{{ p(r.off_high) }}</td></tr>
       {% endfor %}</tbody>
     </table>
-    <p class="dim">◆ has a pattern near or through its boundary (see the top of the page).</p>
+    <p class="dim">◆ has a classical pattern within 10% of its boundary.</p>
   </div>
   <div class="tiles">{% for r in by.industry[:8] %}{{ tile(r) }}{% endfor %}</div>
   <details class="panel"><summary>Charts for the other {{ by.industry|length - 8 }} industries</summary>
@@ -266,7 +266,9 @@ def page(m: dict) -> str:
     def tcls(r):
         return "pos" if r["state"] in ("Uptrend", "Above 200-day") else "neg"
 
-    events = [r for r in rows if r["pattern"]]
+    # the highlight: confirmations this week and patterns within 3% of the trigger;
+    # other patterns are mentioned under their tiles
+    events = [r for r in rows if r["pattern"] and (r["pattern"].get("confirmed") or r["pattern"]["dist"] <= 0.03)]
     events.sort(key=lambda r: (not r["pattern"].get("confirmed"), ["us", "world", "sector", "cross", "industry"].index(r["group"]),
                                r["pattern"]["dist"]))
     summ, breadth = m["summary"], m.get("breadth")

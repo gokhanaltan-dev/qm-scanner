@@ -51,7 +51,7 @@ UNIVERSE = [
     ("world", "FTSEMIB.MI", "Italy FTSE MIB"), ("world", "^IBEX", "Spain IBEX 35"),
     ("world", "^SSMI", "Switzerland SMI"), ("world", "^AEX", "Netherlands AEX"),
     ("world", "XU100.IS", "Turkey BIST 100"), ("world", "^N225", "Japan Nikkei 225"),
-    ("world", "^HSI", "Hong Kong Hang Seng"), ("world", "000300.SS", "China CSI 300"),
+    ("world", "^HSI", "Hong Kong Hang Seng"), ("world", "FXI", "China large caps (USD)"),
     ("world", "^NSEI", "India Nifty 50"), ("world", "^KS11", "South Korea KOSPI"),
     ("world", "^TWII", "Taiwan TAIEX"), ("world", "^AXJO", "Australia ASX 200"),
     ("world", "^GSPTSE", "Canada TSX"), ("world", "^BVSP", "Brazil Bovespa"),
