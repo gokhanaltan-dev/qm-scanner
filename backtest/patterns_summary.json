@@ -1118,6 +1118,11 @@
     "avg_ret": -0.24,
     "med_ret": 3.94,
     "days": 32
+   },
+   "grade_b": {
+    "n": 949,
+    "target": 47.8,
+    "avg_r": 0.131
    }
   },
   "bear": {
@@ -1898,6 +1903,7 @@
  "headline": "Backtest 2013 to 2026 on 5,188 US stocks: grade A breakouts reached their target 44% of the time and averaged +0.19R; all breakouts +0.06R; breakdowns lost money (-0.18R).",
  "notes": [
   "Grade A (pattern of 6 months or more, stock and S&P 500 above their 200-day EMA, stock ahead of the S&P 500 over 6 months, $20m a day) held up in both halves of the test: +0.17R then +0.20R, about 711 signals a year.",
+  "Grade B is grade A with the S&P 500 below its 200-day EMA (the stock still above its own): +0.13R, about 70 a year, 48% reaching the target, positive in both halves. Take smaller size.",
   "Its median trade still lost (-3.8%): 44% reach the target, and the result comes from those. With the tighter last-full-day stop the average was +0.23R.",
   "Longer, taller patterns and stocks leading the market did best; short 2 to 3 month patterns hit their target most often (66%) but made almost nothing per trade.",
   "Losing years for grade A: 2015, 2018, 2019, 2022 and 2026 so far. It is a trend-following signal and gives back in choppy markets.",

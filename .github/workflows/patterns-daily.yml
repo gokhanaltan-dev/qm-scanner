@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - "scanner/patterns*.py"
+      - "scanner/markets*.py"
       - "backtest/patterns_summary.json"
       - ".github/workflows/patterns-daily.yml"
 

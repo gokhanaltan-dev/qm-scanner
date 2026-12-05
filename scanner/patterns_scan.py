@@ -28,7 +28,7 @@ LOG = "patterns_breakouts.csv"
 CONFIRM_WINDOW = 5          # sessions: "confirmed this week"
 CHART_PAD = 40              # sessions shown before the pattern starts
 MAX_CARDS = {"bull": 20, "bear": 6}
-MAX_TABLE = {"bull": 40, "bear": 25}
+MAX_TABLE = {"bull": 50, "bear": 30}
 
 
 def _log(msg: str) -> None:
@@ -59,16 +59,61 @@ def chart(a: dict, dates, start: int, end: int, ema: np.ndarray) -> dict:
 
 
 def context(x, ema, spy, up_market, d, side, dvol, p, cfg) -> dict:
-    """Trend, leadership and liquidity on day d, and the grade they add up to."""
+    """Trend, leadership and liquidity on day d, and the grade they add up to.
+
+    Grade A: every check passes (backtest +0.19R, ~710 a year).
+    Grade B: every check but the market one, i.e. the S&P 500 is under its 200-day EMA
+    while the stock is above its own (backtest +0.13R, ~70 a year, both halves positive).
+    """
     sign = 1 if side == "bull" else -1
     rs = float((x[d] / x[d - 126]) / (spy[d] / spy[d - 126]) - 1) if d >= 126 and x[d - 126] > 0 else float("nan")
-    with_trend = bool(sign * (x[d] - ema[d]) > 0 and (up_market if side == "bull" else not up_market))
-    checks = {"long": p["days"] >= cfg["grade_min_days"], "trend": with_trend,
+    stock_ok = bool(sign * (x[d] - ema[d]) > 0)
+    market_ok = bool(up_market if side == "bull" else not up_market)
+    with_trend = stock_ok and market_ok
+    checks = {"long": p["days"] >= cfg["grade_min_days"], "stock": stock_ok, "market": market_ok,
               "leader": bool(np.isfinite(rs) and rs > 0),
               "liquid": bool(dvol >= cfg["grade_min_dollar_volume"])}
-    grade = "A" if side == "bull" and all(checks.values()) else ""
+    grade = ""
+    if side == "bull":
+        if all(checks.values()):
+            grade = "A"
+        elif all(v for k, v in checks.items() if k != "market"):
+            grade = "B"
     return {"with_trend": with_trend, "above200": bool(x[d] > ema[d]), "rs126": rs,
             "checks": checks, "grade": grade}
+
+
+def weekly(ch: dict) -> dict:
+    """A daily chart folded into weekly bars (for the compact charts in the lists)."""
+    from .patterns_render import _weekly
+    if len(ch["close"]) <= 200:          # up to ~9 months: daily bars read better
+        return {k: ch[k] for k in ("open", "high", "low", "close", "volume", "ema200", "start")}
+    w = _weekly(ch)
+    return {**{k: [_r(x) for x in w[k]] for k in ("open", "high", "low", "close", "volume", "ema200")},
+            "start": w["start"], "weekly": True}
+
+
+def breadth(bars: dict, stocks: list[str]) -> dict:
+    """Share of the scanned stocks above their 50- and 200-day EMA, and net new 52-week
+    highs, now and as a weekly history for the markets page."""
+    c = bars["Close"][stocks]
+    h, l = bars["High"][stocks], bars["Low"][stocks]
+    e200 = c.ewm(span=200, adjust=False, min_periods=200).mean()
+    e50 = c.ewm(span=50, adjust=False, min_periods=50).mean()
+    live = c.notna() & e200.notna()
+    a200 = ((c > e200) & live).sum(axis=1) / live.sum(axis=1).replace(0, np.nan)
+    a50 = ((c > e50) & live).sum(axis=1) / live.sum(axis=1).replace(0, np.nan)
+    hi = (h >= h.rolling(252, min_periods=200).max()).sum(axis=1)
+    lo = (l <= l.rolling(252, min_periods=200).min()).sum(axis=1)
+    net = (hi - lo).rolling(10, min_periods=1).mean()
+    hist = pd.DataFrame({"a200": a200, "a50": a50, "net": net}).dropna().iloc[-520:]
+    wk = hist.resample("W-FRI").last().dropna()
+    return {"above200": float(a200.iloc[-1]), "above50": float(a50.iloc[-1]),
+            "highs": int(hi.iloc[-1]), "lows": int(lo.iloc[-1]), "stocks": int(live.iloc[-1].sum()),
+            "history": {"dates": [d.strftime("%Y-%m-%d") for d in wk.index],
+                        "a200": [round(float(x), 4) for x in wk["a200"]],
+                        "a50": [round(float(x), 4) for x in wk["a50"]],
+                        "net": [round(float(x), 1) for x in wk["net"]]}}
 
 
 def priority(p: dict, ctx: dict) -> float:
@@ -76,7 +121,8 @@ def priority(p: dict, ctx: dict) -> float:
     boundary. In the backtest, length, trend and leadership were what mattered."""
     length = min(p["days"] / 260, 1.5) / 1.5
     near = max(0.0, 1 - max(p["dist"], 0) / 0.08)
-    return round(50 * (ctx["grade"] == "A") + 30 * length + 10 * near + 10 * sum(ctx["checks"].values()) / 4, 1)
+    g = {"A": 50, "B": 40}.get(ctx["grade"], 0)
+    return round(g + 30 * length + 10 * near + 10 * sum(ctx["checks"].values()) / 5, 1)
 
 
 def describe(p: dict, ctx: dict, confirmed_on: str | None = None) -> str:
@@ -114,6 +160,7 @@ def analyse(bars: dict, meta: pd.DataFrame, cfg: dict, full: dict) -> dict:
     watch = {"bull": [], "bear": []}
     fresh = {"bull": [], "bear": []}
     scanned = 0
+    scanned_list: list[str] = []
     dv = (c * bars["Volume"]).rolling(50, min_periods=30).mean()
     for t in c.columns:
         if t in ("SPY", "QQQ", "IWM") or t in no_trade:
@@ -122,6 +169,7 @@ def analyse(bars: dict, meta: pd.DataFrame, cfg: dict, full: dict) -> dict:
         if not np.isfinite(x[e]) or x[e] < cfg["min_price"] or not dv[t].iloc[e] >= cfg["min_dollar_volume"]:
             continue
         scanned += 1
+        scanned_list.append(t)
         a = P.prepare(*(bars[f][t].to_numpy(dtype=float) for f in ("Open", "High", "Low", "Close", "Volume")))
         ema = _ema(x, 200)
         i = info.get(t, {})
@@ -164,20 +212,31 @@ def analyse(bars: dict, meta: pd.DataFrame, cfg: dict, full: dict) -> dict:
     for side in ("bull", "bear"):
         watch[side].sort(key=lambda r: -r["priority"])
         fresh[side].sort(key=lambda r: (-r["priority"], r["confirm_date"]))
-        # charts only for the cards: grade A on the long side, the top few on the short side
-        for lst in (watch[side], fresh[side]):
+        # full daily charts for the cards (grade A/B on the long side, the top few on the
+        # short side); every other listed setup keeps a compact weekly chart
+        for key, lst in (("watch", watch[side]), ("fresh", fresh[side])):
             n = 0
+            cards, rows = [], []
             for r in lst:
-                show = (r["grade"] == "A") if side == "bull" else True
+                show = (r["grade"] in ("A", "B")) if side == "bull" else True
                 if show and n < MAX_CARDS[side]:
                     n += 1
+                    r["card"] = True
+                    cards.append(r)
                 else:
-                    r.pop("_chart", None)
-        watch[side] = [r for r in watch[side] if "_chart" in r] + \
-                      [r for r in watch[side] if "_chart" not in r][:MAX_TABLE[side]]
+                    r["card"] = False
+                    rows.append(r)
+            rows = rows[:MAX_TABLE[side]]
+            for r in rows:
+                r["_chart"] = weekly(r["_chart"])
+            if key == "watch":
+                watch[side] = cards + rows
+            else:
+                fresh[side] = cards + rows
     return {"asof": dates[e], "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
             "regime": regime, "market_up": up, "watch": watch, "fresh": fresh,
-            "counts": {"scanned": scanned}, "settings": cfg, "account": full["account"]}
+            "counts": {"scanned": scanned}, "settings": cfg, "account": full["account"],
+            "breadth": breadth(bars, scanned_list) if scanned_list else None}
 
 
 def _day(iso: str) -> str:
@@ -252,6 +311,7 @@ def summarise_log(log: pd.DataFrame) -> dict:
     log = log.copy()
     grade = log["grade"].fillna("") if "grade" in log else pd.Series("", index=log.index)
     groups = {"A": log[(log["side"] == "bull") & (grade == "A")],
+              "B": log[(log["side"] == "bull") & (grade == "B")],
               "bull": log[log["side"] == "bull"], "bear": log[log["side"] == "bear"]}
     for side, g in groups.items():
         done = g[g["status"].isin(["target", "negated"])]
@@ -288,6 +348,33 @@ def attach_backtest(payload: dict) -> None:
     payload["backtest"] = json.loads(path.read_text()) if path.exists() else None
 
 
+def run_markets(payload: dict, cfg: dict) -> None:
+    """The /markets/ page. A failure here never stops the stock page."""
+    from . import markets
+    try:
+        m = markets.analyse(cfg)
+    except Exception as err:
+        _log(f"markets: {err}")
+        return
+    if not m["rows"]:
+        _log("markets: no data, page not rebuilt")
+        return
+    m["asof"] = payload["asof"]
+    m["generated"] = payload["generated"]
+    m["breadth"] = payload.get("breadth")
+    m["summary"] = markets.summary(m["rows"], m["breadth"])
+    (C.DATA / "markets_latest.json").write_text(json.dumps(_plain(m), separators=(",", ":")))
+    write_markets(m)
+    _log(f"markets: {len(m['rows'])} instruments, {m['summary']['verdict']}")
+
+
+def write_markets(m: dict) -> None:
+    from . import markets_render
+    out = C.SITE / "markets"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "index.html").write_text(markets_render.page(m), encoding="utf-8")
+
+
 def write_page(payload: dict) -> None:
     from . import patterns_render
     out = C.SITE / "patterns"
@@ -317,6 +404,7 @@ def run() -> dict:
     C.DATA.mkdir(exist_ok=True)
     (C.DATA / "patterns_latest.json").write_text(json.dumps(_plain(payload), separators=(",", ":")))
     write_page(payload)
+    run_markets(payload, cfg)
     _log(f"{payload['asof']}: watch {len(payload['watch']['bull'])} long / {len(payload['watch']['bear'])} short, "
          f"confirmed {len(payload['fresh']['bull'])} / {len(payload['fresh']['bear'])}")
     return payload
@@ -330,6 +418,9 @@ def rerender() -> None:
     payload = json.loads(path.read_text())
     attach_backtest(payload)
     write_page(payload)
+    mp = C.DATA / "markets_latest.json"
+    if mp.exists():
+        write_markets(json.loads(mp.read_text()))
     _log(f"page rebuilt from the {payload['asof']} scan")
 
 

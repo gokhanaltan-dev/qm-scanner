@@ -48,7 +48,7 @@ TEMPLATE = r"""<!doctype html>
 </head>
 <body>
 <div class="top"><div class="wrap">
-  <p class="when"><a href="../">Daily breakout sheet</a> · <a href="../bases/">Long bases (weekly)</a> · <a href="../patterns/">Chart patterns</a> · Track record</p>
+  <p class="when"><a href="../">Daily breakout sheet</a> · <a href="../bases/">Long bases (weekly)</a> · <a href="../patterns/">Chart patterns</a> · <a href="../markets/">Markets</a> · Track record</p>
   <h1 class="verdict">Track record</h1>
   <p class="do">Every stock the sheets picked out since {{ first_long }}, measured from its close on the day it was flagged, and against the Nasdaq 100 over the same days. Updated with each evening scan, last on {{ asof_long }}.</p>
 </div></div>

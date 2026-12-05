@@ -103,3 +103,11 @@ def test_no_look_ahead():
             a, b = P.detect_all(full, e, side, P.DEFAULTS), P.detect_all(cut, e, side, P.DEFAULTS)
             assert [(x["boundary"], x["negation"], x["kind"]) for x in a] == \
                    [(x["boundary"], x["negation"], x["kind"]) for x in b], (e, side)
+
+
+def test_market_state_labels():
+    from scanner.markets import state
+    assert state(110, 105, 100, 0.01) == "Uptrend"
+    assert state(90, 95, 100, -0.01) == "Downtrend"
+    assert state(101, 99, 100, -0.01) == "Above 200-day"
+    assert state(99, 101, 100, 0.01) == "Below 200-day"

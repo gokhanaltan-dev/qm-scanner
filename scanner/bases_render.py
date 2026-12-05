@@ -89,7 +89,7 @@ TEMPLATE = r"""<!doctype html>
 {% if demo %}<div class="demo"><div class="wrap">Sample page built from invented data. None of these tickers exist.</div></div>{% endif %}
 
 <div class="light {{ 'green' if regime.up else 'amber' if regime.slope > 0 else 'red' }}"><div class="wrap">
-  <p class="nav"><a href="../">Daily breakout sheet</a> · Long bases (weekly) · <a href="../patterns/">Chart patterns</a> · <a href="../track/">Track record</a></p>
+  <p class="nav"><a href="../">Daily breakout sheet</a> · Long bases (weekly) · <a href="../patterns/">Chart patterns</a> · <a href="../markets/">Markets</a> · <a href="../track/">Track record</a></p>
   <p class="when">Long bases for the week ending {{ week_end }}</p>
   <h1 class="verdict">{{ 'Market uptrend' if regime.up else 'Market wobbling' if regime.slope > 0 else 'Market downtrend' }}</h1>
   <p class="do">The S&amp;P 500 is {{ pct(regime.vs40, 1, false) if regime.up else pct(-regime.vs40, 1, false) }} {{ 'above' if regime.up else 'below' }} its 40-week average. In the backtest the market trend made little difference to these weekly setups, so it is shown for context, not as a filter.</p>

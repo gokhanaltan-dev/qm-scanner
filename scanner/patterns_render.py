@@ -144,6 +144,10 @@ EXTRA_CSS = """
 .stat div{padding:8px 8px 8px 0} .stat div + div{border-left:1px solid var(--rule);padding-left:10px}
 .stat dt{font-size:.8rem;color:var(--muted)} .stat dd{margin:0;font:600 1.6rem/1.1 "Barlow Condensed",sans-serif}
 td.st-target{color:var(--up)} td.st-negated{color:var(--down)}
+.rows{padding-top:10px} details.row{border-top:1px solid var(--rule);padding:9px 0}
+details.row summary{cursor:pointer;line-height:1.45} details.row summary b{font-size:1.05rem}
+details.row .miss{color:var(--muted);font-size:.85rem}
+details.row .co{margin:6px 0 4px} .chart.mini svg{aspect-ratio:64/23}
 """
 
 TEMPLATE = r"""<!doctype html>
@@ -159,13 +163,14 @@ TEMPLATE = r"""<!doctype html>
 </head>
 <body>
 <div class="light {{ 'green' if market_up else 'red' }}"><div class="wrap">
-  <p class="nav"><a href="../">Daily breakout sheet</a> · <a href="../bases/">Long bases</a> · Chart patterns · <a href="../track/">Track record</a></p>
+  <p class="nav"><a href="../">Daily breakout sheet</a> · <a href="../bases/">Long bases</a> · Chart patterns · <a href="../markets/">Markets</a> · <a href="../track/">Track record</a></p>
   <p class="when">Classical chart patterns after the close on {{ asof_nice }}</p>
   <h1 class="verdict">{{ 'Above the 200-day' if market_up else 'Below the 200-day' }}</h1>
   <p class="do">{% for t, r in regime.items() %}{{ t }} {{ pct(r.vs, 1) }} vs its 200-day EMA{{ '. ' if loop.last else ' · ' }}{% endfor %}
-  {% if market_up %}Benchmarks above their long-term average: favour the breakout list.{% else %}Benchmarks below their long-term average: breakouts are counter-trend; the breakdown list is the one with the wind behind it.{% endif %}</p>
+  {% if market_up %}The S&amp;P 500 is above its long-term average: grade A breakouts are on.{% else %}The S&amp;P 500 is below its long-term average: no grade A tonight. Grade B (strong stocks still above their own 200-day) is the list to work, at smaller size.{% endif %}</p>
   <ul>
     <li>{{ fresh.bull|length }} breakout{{ 's' if fresh.bull|length != 1 }} and {{ fresh.bear|length }} breakdown{{ 's' if fresh.bear|length != 1 }} confirmed in the last five sessions; {{ watch.bull|length }} long and {{ watch.bear|length }} short setups within {{ watch_within }} of their boundary.</li>
+    {% if breadth %}<li>Breadth: {{ "%.0f"|format(breadth.above200 * 100) }}% of {{ "{:,}".format(breadth.stocks) }} US stocks above their 200-day EMA, {{ "%.0f"|format(breadth.above50 * 100) }}% above their 50-day; {{ breadth.highs }} new 52-week highs, {{ breadth.lows }} new lows. <a href="../markets/" style="color:#fff">Indexes, sectors and world markets</a>.</li>{% endif %}
     {% if bt_line %}<li>{{ bt_line }}</li>{% endif %}
   </ul>
 </div></div>
@@ -173,41 +178,38 @@ TEMPLATE = r"""<!doctype html>
 <div class="wrap">
 
 <section>
-  <h2>Confirmed breakouts, grade A</h2>
-  <p class="lede">A daily close 3% or more above the boundary in the last five sessions, from a pattern of 6 months or more, with the stock and the S&amp;P 500 above their 200-day EMA, the stock ahead of the S&amp;P 500 over 6 months and $20m a day of trading. That combination was the one that held up in the backtest.</p>
-  {% for s in fresh.bull if s._chart %}{{ card(s, true) }}{% else %}<div class="panel"><p class="empty">No grade A breakout confirmed this week.</p></div>{% endfor %}
-  {% set rest = fresh.bull | rejectattr('_chart') | list %}
-  {% if rest %}<details class="panel"><summary>{{ rest|length }} other confirmation{{ 's' if rest|length != 1 }} this week (not grade A)</summary>{{ ftable(rest) }}</details>{% endif %}
+  <h2>Confirmed breakouts, grade A and B</h2>
+  <p class="lede">A daily close 3% or more above the boundary in the last five sessions. Grade A: a pattern of 6 months or more, the stock and the S&amp;P 500 above their 200-day EMA, the stock ahead of the S&amp;P 500 over 6 months, $20m a day. Grade B: all of that except the S&amp;P 500, which is below its 200-day (backtest +0.13R against +0.19R for grade A: take smaller size).</p>
+  {% for s in fresh.bull if s.card %}{{ card(s, true) }}{% else %}<div class="panel"><p class="empty">No grade A or B breakout confirmed this week.</p></div>{% endfor %}
+  {{ rows(fresh.bull | rejectattr('card') | list, true, 'other confirmations this week') }}
 </section>
 
 <section>
-  <h2>Watchlist, grade A</h2>
-  <p class="lede">Grade A patterns whose close is within {{ watch_within }} of the boundary, longest first. Set an alert at each confirmation level; the signal is the daily close beyond it.</p>
-  {% for s in watch.bull if s._chart %}{{ card(s, false) }}{% else %}<div class="panel"><p class="empty">No grade A pattern near its boundary tonight.</p></div>{% endfor %}
-  {% set rest = watch.bull | rejectattr('_chart') | list %}
-  {% if rest %}<details class="panel"><summary>{{ rest|length }} more pattern{{ 's' if rest|length != 1 }} near the boundary (not grade A)</summary>{{ table(rest) }}</details>{% endif %}
+  <h2>Watchlist, grade A and B</h2>
+  <p class="lede">Grade A and B patterns whose close is within {{ watch_within }} of the boundary, longest first. Set an alert at each confirmation level; the signal is the daily close beyond it.</p>
+  {% for s in watch.bull if s.card %}{{ card(s, false) }}{% else %}<div class="panel"><p class="empty">No grade A or B pattern near its boundary tonight.</p></div>{% endfor %}
+  {{ rows(watch.bull | rejectattr('card') | list, false, 'more patterns near the boundary') }}
 </section>
 
 <section class="bear">
   <h2>Breakdown warnings</h2>
   <p class="lede">Tops and bearish continuations confirmed by a daily close 3% under support in the last five sessions. In the backtest shorting these lost money, so read them as warnings on stocks you hold, not as trades.</p>
-  {% for s in fresh.bear if s._chart %}{{ card(s, true) }}{% else %}<div class="panel"><p class="empty">No breakdown confirmed this week.</p></div>{% endfor %}
-  {% set rest = fresh.bear | rejectattr('_chart') | list %}
-  {% if rest %}<details class="panel"><summary>{{ rest|length }} more breakdown{{ 's' if rest|length != 1 }} this week</summary>{{ ftable(rest) }}</details>{% endif %}
+  {% for s in fresh.bear if s.card %}{{ card(s, true) }}{% else %}<div class="panel"><p class="empty">No breakdown confirmed this week.</p></div>{% endfor %}
+  {{ rows(fresh.bear | rejectattr('card') | list, true, 'more breakdowns this week') }}
 </section>
 
 <section class="bear">
   <h2>Near a breakdown</h2>
   <p class="lede">Tops and bearish continuations within {{ watch_within }} of support. Worth a look if you own one.</p>
-  {{ table(watch.bear) }}
+  {{ rows(watch.bear, false, 'patterns near support', true) }}
 </section>
 
 <section>
   <h2>Breakouts tracker</h2>
-  <p class="lede">Every confirmation this page has found (↓ breakdown, A grade A), followed until it reaches its price target or closes through its negation level. Type 1 reached the target area without coming back to the boundary, Type 2 came back but held the LFD, Type 3 closed through the LFD but held the negation level.</p>
+  <p class="lede">Every confirmation this page has found (↓ breakdown, A/B grade), followed until it reaches its price target or closes through its negation level. Type 1 reached the target area without coming back to the boundary, Type 2 came back but held the LFD, Type 3 closed through the LFD but held the negation level.</p>
   {% for side, st in tracker.sides.items() %}
   <div class="panel">
-    <p class="sum-h">{{ {'A': 'Grade A breakouts', 'bull': 'All breakouts', 'bear': 'Breakdowns'}[side] }}</p>
+    <p class="sum-h">{{ {'A': 'Grade A breakouts', 'B': 'Grade B breakouts', 'bull': 'All breakouts', 'bear': 'Breakdowns'}[side] }}</p>
     <dl class="stat">
       <div><dt>Confirmed</dt><dd>{{ st.total }}</dd></div>
       <div><dt>Hit target</dt><dd class="pos">{{ st.target }}</dd></div>
@@ -223,7 +225,7 @@ TEMPLATE = r"""<!doctype html>
       <thead><tr><th>Stock</th><th>Pattern</th><th>Confirmed</th><th>Entry</th><th>Target</th><th>Negation</th><th>Status</th></tr></thead>
       <tbody>
       {% for r in tracker.rows %}
-        <tr><th><a href="{{ tv(r.ticker) }}">{{ r.ticker }}</a>{{ ' ↓' if r.side == 'bear' }}{{ ' A' if r.grade == 'A' }}</th><td>{{ r.name }}</td>
+        <tr><th><a href="{{ tv(r.ticker) }}">{{ r.ticker }}</a>{{ ' ↓' if r.side == 'bear' }}{{ (' ' ~ r.grade) if r.grade in ('A', 'B') }}</th><td>{{ r.name }}</td>
         <td>{{ short(r.confirm_date) }}</td><td>{{ price(r.entry|float) }}</td><td>{{ price(r.target|float) }}</td><td>{{ price(r.negation|float) }}</td>
         <td class="st-{{ r.status }}">{{ status(r) }}</td></tr>
       {% endfor %}
@@ -284,7 +286,7 @@ CARD = r"""
 <article class="panel setup">
   <header>
     <div>
-      <h3 class="ticker"><a href="{{ tv(s.ticker) }}">{{ s.ticker }}</a>{% if s.grade == 'A' %}<span class="tag with">grade A</span>{% elif s.side == 'bull' %}<span class="tag {{ 'with' if s.with_trend else 'against' }}">{{ 'with the trend' if s.with_trend else 'against the trend' }}</span>{% else %}<span class="tag against">breakdown</span>{% endif %}</h3>
+      <h3 class="ticker"><a href="{{ tv(s.ticker) }}">{{ s.ticker }}</a>{% if s.grade == 'A' %}<span class="tag with">grade A</span>{% elif s.grade == 'B' %}<span class="tag">grade B · market below 200-day</span>{% elif s.side == 'bull' %}<span class="tag {{ 'with' if s.with_trend else 'against' }}">{{ 'with the trend' if s.with_trend else 'against the trend' }}</span>{% else %}<span class="tag against">breakdown</span>{% endif %}</h3>
       <p class="co">{{ company(s.company) }}{% if s.industry %}{{ ', ' if s.company }}{{ s.industry }}{% endif %}</p>
     </div>
     <div class="rating"><span class="score">{{ months }}m</span><span class="grade">{{ s.tests }} tests</span></div>
@@ -305,7 +307,7 @@ CARD = r"""
     {% endif %}
   </dl>
   {% if confirmed and s.follow %}<p class="warn">{{ follow_line }}</p>{% endif %}
-  {% if s.side == 'bull' and s.checks %}<p class="more dim">{% for k, lab in [('long', '6 months+'), ('trend', 'above 200-day, market too'), ('leader', 'ahead of S&P 500 over 6 months'), ('liquid', '$20m a day')] %}{{ '✓' if s.checks[k] else '✗' }} {{ lab }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
+  {% if s.side == 'bull' and s.checks %}<p class="more dim">{% for k, lab in [('long', '6 months+'), ('stock', 'above its 200-day'), ('market', 'S&P 500 above its 200-day'), ('leader', 'ahead of S&P 500 over 6 months'), ('liquid', '$20m a day')] %}{{ '✓' if s.checks.get(k) else '✗' }} {{ lab }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
   <p class="more dim">Trades {{ money(s.dollar_vol) }} a day.{% if s.vol_mult %} Breakout volume {{ "%.1f"|format(s.vol_mult) }}x the 50-day average.{% endif %}</p>
 </article>
 """
@@ -322,6 +324,24 @@ TABLE = r"""
     {% endfor %}
     </tbody>
   </table>
+</div>
+{% endif %}
+"""
+
+ROWS = r"""
+{% if items %}
+<div class="panel rows">
+  <p class="sum-h">{{ items|length }} {{ label }}</p>
+  {% for s in items %}
+  <details class="row">
+    <summary><b>{{ s.ticker }}</b> {{ s.name }} · {{ (s.days / 21)|round|int }}m ·
+      {% if confirmed %}confirmed {{ short(s.confirm_date) }} at {{ price(s.entry) }}{% else %}{{ 'above' if s.side == 'bull' else 'below' }} {{ price(s.confirm_at) }}, {{ pct(s.dist, 1, false) }} away{% endif %}
+      · target {{ price(s.target) }}{% if s.side == 'bull' %} <span class="miss">{{ missing(s) }}</span>{% endif %}</summary>
+    <p class="co">{{ company(s.company) }}{% if s.industry %}{{ ', ' if s.company }}{{ s.industry }}{% endif %} · <a href="{{ tv(s.ticker) }}">TradingView</a></p>
+    <div class="chart mini">{{ chart(s) }}</div>
+    <p class="dim">{{ s.text }}</p>
+  </details>
+  {% endfor %}
 </div>
 {% endif %}
 """
@@ -403,6 +423,24 @@ def page(p: dict) -> str:
     def ftable(rows: list) -> Markup:
         return Markup(ftable_t.render(rows=rows))
 
+    labels = {"long": "under 6 months", "stock": "below its 200-day", "market": "market below 200-day",
+              "leader": "lagging the S&P", "liquid": "under $20m a day"}
+
+    def missing(s: dict) -> str:
+        miss = [labels[k] for k, v in (s.get("checks") or {}).items() if not v and k in labels]
+        return ("(" + ", ".join(miss) + ")") if miss else ""
+
+    def mini(s: dict) -> Markup:
+        months = max(1, round(s["days"] / 21))
+        return pattern_chart(s["_chart"], {**s, "months": months, "lfd": None}, h=230)
+
+    rows_t = env.from_string(ROWS)
+
+    def rows(items: list, confirmed: bool, label: str, bear: bool = False) -> Markup:
+        items = [s for s in items if s.get("_chart")]
+        return Markup(rows_t.render(items=items, confirmed=confirmed, label=label, chart=mini,
+                                    missing=missing))
+
     bt = p.get("backtest")
     extra = {"bt": bt, "bt_line": None, "bt_notes": (bt or {}).get("notes")}
     if bt:
@@ -411,6 +449,6 @@ def page(p: dict) -> str:
         extra["bt_line"] = bt.get("headline")
     return env.from_string(TEMPLATE).render(
         **extra, **{k: v for k, v in p.items() if not k.startswith("_")},
-        style=_style(), card=card, table=table, ftable=ftable, asof_nice=R.nice_date(p["asof"]),
+        style=_style(), card=card, table=table, ftable=ftable, rows=rows, asof_nice=R.nice_date(p["asof"]),
         asof_short=R.short_date(p["asof"]),
         watch_within=f"{p['settings']['watch_within'] * 100:.0f}%", steps=STEPS)
