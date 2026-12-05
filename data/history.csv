@@ -476,14 +476,14 @@ date,ticker,setup,status,score,grade,regime,close,trigger,stop
 2026-12-03,AMPH,breakout,building,51,C,amber,29.5,30.7,29.36
 2026-12-03,PAYC,breakout,building,50,C,amber,248.94,251.39,241.38
 2026-12-04,VRDN,breakout,ready,85,A+,red,38.55,40.0,37.88
-2026-12-04,MAZE,breakout,ready,80,A,red,35.73,38.0,35.7
+2026-12-04,MAZE,breakout,ready,80,A,red,35.73,38.0,35.69
 2026-12-04,MRNA,breakout,ready,80,A,red,253.34,260.0,240.82
 2026-12-04,TRUP,breakout,ready,78,A,red,38.16,39.36,37.36
 2026-12-04,LIND,breakout,ready,77,A,red,40.43,40.75,40.13
 2026-12-04,PRCH,breakout,ready,77,A,red,21.7,22.66,21.56
-2026-12-04,TREE,breakout,ready,71,B,red,38.39,40.12,38.09
+2026-12-04,TREE,breakout,ready,71,B,red,38.39,40.12,38.08
 2026-12-04,RSKD,breakout,ready,70,B,red,10.33,10.84,10.25
-2026-12-04,CHTR,breakout,ready,69,B,red,150.29,156.56,147.49
+2026-12-04,CHTR,breakout,ready,69,B,red,150.29,156.56,147.48
 2026-12-04,DCTH,breakout,ready,68,B,red,20.88,21.14,19.92
 2026-12-04,BLMN,breakout,ready,64,B,red,11.42,11.81,11.1
 2026-12-04,BOBS,breakout,ready,63,B,red,20.85,21.46,20.37
@@ -491,7 +491,7 @@ date,ticker,setup,status,score,grade,regime,close,trigger,stop
 2026-12-04,BHC,breakout,fired,66,B,red,9.26,8.97,8.91
 2026-12-04,AMTM,breakout,fired,58,C,red,25.7,25.57,25.07
 2026-12-04,S,ep,today,67,B,red,31.89,32.3,30.36
-2026-12-04,PANW,ep,holding,58,C,red,466.61,474.29,447.91
+2026-12-04,PANW,ep,holding,58,C,red,466.61,474.29,447.9
 2026-12-04,ENOV,breakout,building,75,A,red,28.19,29.64,28.38
 2026-12-04,PTLO,breakout,building,73,B,red,6.45,6.55,6.22
 2026-12-04,KSS,breakout,building,71,B,red,26.76,28.78,27.2
@@ -501,6 +501,6 @@ date,ticker,setup,status,score,grade,regime,close,trigger,stop
 2026-12-04,EVC,breakout,building,58,C,red,9.22,9.95,9.25
 2026-12-04,WING,breakout,building,58,C,red,158.61,170.54,159.77
 2026-12-04,ADMA,breakout,building,52,C,red,12.97,14.5,13.85
-2026-12-04,BIP,breakout,building,51,C,red,46.51,51.03,48.86
 2026-12-04,ENR,breakout,building,51,C,red,27.4,29.26,28.03
 2026-12-04,TDC,breakout,building,51,C,red,36.03,38.51,36.75
+2026-12-04,BIP,breakout,building,50,C,red,46.51,51.03,48.85
