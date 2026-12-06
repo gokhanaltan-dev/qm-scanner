@@ -1,0 +1,22 @@
+[universe] nasdaq screener: 5592 stocks after the loose price / volume cut
+[patterns-bt] stock list from nasdaq screener: 5592
+[fetch] 5/28 batches done
+[fetch] 10/28 batches done
+[fetch] 15/28 batches done
+[fetch] 20/28 batches done
+[fetch] 25/28 batches done
+[fetch] 28/28 batches done
+[patterns-bt] download: {'requested': 5593, 'received': 5182, 'missing': 411}
+[rsi-bt] 100622 closed pattern breakouts to tag
+[rsi-bt] 5181 stocks, 2011-12-12 to 2026-12-04
+[rsi-bt] 500/5181: 8135 divergences, 478s
+[rsi-bt] 1000/5181: 15490 divergences, 484s
+[rsi-bt] 1500/5181: 23911 divergences, 489s
+[rsi-bt] 2000/5181: 31701 divergences, 495s
+[rsi-bt] 2500/5181: 39598 divergences, 500s
+[rsi-bt] 3000/5181: 47394 divergences, 505s
+[rsi-bt] 3500/5181: 54863 divergences, 511s
+[rsi-bt] 4000/5181: 62578 divergences, 517s
+[rsi-bt] 4500/5181: 70228 divergences, 522s
+[rsi-bt] 5000/5181: 79166 divergences, 527s
+[rsi-bt] done in 534s
