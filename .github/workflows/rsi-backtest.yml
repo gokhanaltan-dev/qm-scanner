@@ -1,0 +1,60 @@
+name: RSI divergence backtest
+
+# Runs on request: edit backtest/rsi_request.txt (or press "Run workflow").
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - "backtest/rsi_request.txt"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rsi-backtest
+  cancel-in-progress: true
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Fetch the pattern breakouts to tag
+        run: |
+          mkdir -p bt_rsi
+          git fetch -q --depth 1 origin patterns-backtest-results
+          git show FETCH_HEAD:breakouts.csv > bt_rsi/breakouts.csv
+          wc -l bt_rsi/breakouts.csv
+
+      - name: Replay RSI divergences over daily history
+        run: python -m backtest.rsi_run --out bt_rsi --years 15 --breakouts bt_rsi/breakouts.csv 2>&1 | tee bt_rsi/log.txt
+
+      - name: Summarise
+        run: |
+          rm -f bt_rsi/breakouts.csv
+          python -m backtest.rsi_analyse bt_rsi > /dev/null 2>> bt_rsi/log.txt
+
+      - name: Publish to the rsi-backtest-results branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p bt_rsi && cd bt_rsi
+          rm -f daily.pkl
+          git init -q -b rsi-backtest-results
+          git config user.name "qm-scanner-bot"
+          git config user.email "qm-scanner-bot@users.noreply.github.com"
+          git add .
+          git commit -q -m "Chart-pattern backtest $(date -u +%F)"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" rsi-backtest-results
