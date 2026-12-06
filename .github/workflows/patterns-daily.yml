@@ -11,6 +11,8 @@ on:
       - "scanner/patterns*.py"
       - "scanner/markets*.py"
       - "backtest/patterns_summary.json"
+      - "backtest/rsi_summary.json"
+      - "scanner/rsi.py"
       - ".github/workflows/patterns-daily.yml"
 
 permissions:

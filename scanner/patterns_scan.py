@@ -22,6 +22,7 @@ import pandas as pd
 
 from . import config as C
 from . import patterns as P
+from . import rsi as X
 
 HISTORY_DAYS = 365 * 3 + 60
 LOG = "patterns_breakouts.csv"
@@ -48,14 +49,21 @@ def _r(x, nd=4):
     return None if x is None or not np.isfinite(x) else round(float(x), nd)
 
 
-def chart(a: dict, dates, start: int, end: int, ema: np.ndarray) -> dict:
+def chart(a: dict, dates, start: int, end: int, ema: np.ndarray, r=None, divs=None) -> dict:
     s = max(0, start - CHART_PAD)
     sl = slice(s, end + 1)
-    return {"dates": [d for d in dates[sl]],
-            "open": [_r(x) for x in a["o"][sl]], "high": [_r(x) for x in a["h"][sl]],
-            "low": [_r(x) for x in a["l"][sl]], "close": [_r(x) for x in a["c"][sl]],
-            "volume": [_r(x, 0) for x in a["v"][sl]], "ema200": [_r(x) for x in ema[sl]],
-            "start": start - s}
+    out = {"dates": [d for d in dates[sl]],
+           "open": [_r(x) for x in a["o"][sl]], "high": [_r(x) for x in a["h"][sl]],
+           "low": [_r(x) for x in a["l"][sl]], "close": [_r(x) for x in a["c"][sl]],
+           "volume": [_r(x, 0) for x in a["v"][sl]], "ema200": [_r(x) for x in ema[sl]],
+           "start": start - s}
+    if r is not None:
+        out["rsi"] = [_r(x, 1) for x in r[sl]]
+        out["divs"] = [{"side": d["side"], "kind": d["kind"], "i1": d["i1"] - s, "i2": d["i2"] - s,
+                        "p1": round(d["p1"], 4), "p2": round(d["p2"], 4), "r1": round(d["r1"], 1),
+                        "r2": round(d["r2"], 1)}
+                       for d in (divs or []) if d["i1"] >= s and d["confirm"] <= end]
+    return out
 
 
 def context(x, ema, spy, up_market, d, side, dvol, p, cfg) -> dict:
@@ -83,14 +91,46 @@ def context(x, ema, spy, up_market, d, side, dvol, p, cfg) -> dict:
             "checks": checks, "grade": grade}
 
 
+def rsi_context(divs: list, r: np.ndarray, p: dict, d: int, side: str, dates) -> dict:
+    """RSI on day d, a divergence on the pattern's side inside the pattern, and a
+    divergence against it in the last 60 sessions (into the boundary)."""
+    opp = "bear" if side == "bull" else "bull"
+    start = p["start"]
+    with_ = X.within(divs, start, d, side=side)
+    against = X.within(divs, max(start, d - 60), d, side=opp, kind="regular")
+    notes = []
+    for dv in (with_[-1:] if with_ else []):
+        notes.append(f"{X.name(dv)} inside the pattern, {_short(dates[dv['i1']])} to {_short(dates[dv['i2']])} "
+                     f"(RSI {dv['r1']:.0f} to {dv['r2']:.0f}); no extra edge in the backtest.")
+    for dv in against[-1:]:
+        if side == "bull":
+            notes.append(f"RSI cooled into the boundary: lower RSI high while price pressed resistance, "
+                         f"{_short(dates[dv['i1']])} to {_short(dates[dv['i2']])} (RSI {dv['r1']:.0f} to {dv['r2']:.0f}). "
+                         f"In the backtest such breakouts did better (grade A +0.28R against +0.16R).")
+        else:
+            notes.append(f"{X.name(dv)} into support, {_short(dates[dv['i1']])} to {_short(dates[dv['i2']])} "
+                         f"(RSI {dv['r1']:.0f} to {dv['r2']:.0f}).")
+    rv = float(r[d]) if np.isfinite(r[d]) else None
+    return {"rsi_now": _r(rv, 1), "div_with": [dv["kind"] for dv in with_], "div_against": bool(against),
+            "rsi_notes": notes}
+
+
+def _short(iso: str) -> str:
+    dt = datetime.strptime(iso, "%Y-%m-%d")
+    return f"{dt.day} {dt:%b}"
+
+
 def weekly(ch: dict) -> dict:
     """A daily chart folded into weekly bars (for the compact charts in the lists)."""
     from .patterns_render import _weekly
     if len(ch["close"]) <= 200:          # up to ~9 months: daily bars read better
-        return {k: ch[k] for k in ("open", "high", "low", "close", "volume", "ema200", "start")}
+        return {k: ch[k] for k in ("open", "high", "low", "close", "volume", "ema200", "start", "rsi", "divs") if k in ch}
     w = _weekly(ch)
-    return {**{k: [_r(x) for x in w[k]] for k in ("open", "high", "low", "close", "volume", "ema200")},
-            "start": w["start"], "weekly": True}
+    out = {**{k: [_r(x) for x in w[k]] for k in ("open", "high", "low", "close", "volume", "ema200")},
+           "start": w["start"], "weekly": True}
+    if "rsi" in w:
+        out["rsi"], out["divs"] = w["rsi"], w["divs"]
+    return out
 
 
 def breadth(bars: dict, stocks: list[str]) -> dict:
@@ -116,13 +156,15 @@ def breadth(bars: dict, stocks: list[str]) -> dict:
                         "net": [round(float(x), 1) for x in wk["net"]]}}
 
 
-def priority(p: dict, ctx: dict) -> float:
+def priority(p: dict, ctx: dict) -> float:  # noqa: C901
     """Ordering (not odds): grade A first, then longer patterns, then closer to the
     boundary. In the backtest, length, trend and leadership were what mattered."""
     length = min(p["days"] / 260, 1.5) / 1.5
     near = max(0.0, 1 - max(p["dist"], 0) / 0.08)
     g = {"A": 50, "B": 40}.get(ctx["grade"], 0)
-    return round(g + 30 * length + 10 * near + 10 * sum(ctx["checks"].values()) / 5, 1)
+    # RSI cooling into the boundary came before better breakouts in the backtest
+    cool = 5 if p["side"] == "bull" and ctx.get("div_against") else 0
+    return round(g + 30 * length + 10 * near + 10 * sum(ctx["checks"].values()) / 5 + cool, 1)
 
 
 def describe(p: dict, ctx: dict, confirmed_on: str | None = None) -> str:
@@ -172,6 +214,8 @@ def analyse(bars: dict, meta: pd.DataFrame, cfg: dict, full: dict) -> dict:
         scanned_list.append(t)
         a = P.prepare(*(bars[f][t].to_numpy(dtype=float) for f in ("Open", "High", "Low", "Close", "Volume")))
         ema = _ema(x, 200)
+        r = X.rsi(x)
+        divs = X.divergences(a["h"], a["l"], x, ema200=ema, r=r)
         i = info.get(t, {})
         base = {"ticker": t, "company": i.get("name", ""), "sector": i.get("sector", ""),
                 "industry": i.get("industry", ""), "close": float(x[e]),
@@ -191,22 +235,24 @@ def analyse(bars: dict, meta: pd.DataFrame, cfg: dict, full: dict) -> dict:
                     bo = P.breakout_day(a, d, p)
                     fw = P.follow(a, p, bo, cfg)
                     ctx = context(x, ema, spy, up, d, side, float(dv[t].iloc[d]), p, cfg)
+                    ctx.update(rsi_context(divs, r, p, d, side, dates))
                     fresh[side].append({**base, **_pat(p), "confirm_date": dates[d],
                                         "found_date": dates[p["found"]], "lfd": bo["lfd_level"],
                                         "lfd_date": dates[bo["lfd"]], "entry": bo["close"],
                                         "vol_mult": _r(bo["vol_mult"], 2), "follow": fw, **ctx,
                                         "priority": priority(p, ctx),
                                         "text": describe(p, ctx, _day(dates[d])),
-                                        "_chart": chart(a, dates, p["start"], e, ema)})
+                                        "_chart": chart(a, dates, p["start"], e, ema, r, divs)})
                     continue
                 ps = P.detect_all(a, e, side, cfg)
                 p = P.best(ps, cfg)
                 if p is None or p["dist"] > cfg["watch_within"]:
                     continue
                 ctx = context(x, ema, spy, up, e, side, float(dv[t].iloc[e]), p, cfg)
+                ctx.update(rsi_context(divs, r, p, e, side, dates))
                 watch[side].append({**base, **_pat(p), "found_date": dates[e], **ctx,
                                     "priority": priority(p, ctx), "text": describe(p, ctx),
-                                    "_chart": chart(a, dates, p["start"], e, ema)})
+                                    "_chart": chart(a, dates, p["start"], e, ema, r, divs)})
             except Exception as err:          # one bad series never stops the scan
                 _log(f"{t} {side}: {err}")
     for side in ("bull", "bear"):
@@ -346,6 +392,8 @@ def _plain(x):
 def attach_backtest(payload: dict) -> None:
     path = C.ROOT / "backtest" / "patterns_summary.json"
     payload["backtest"] = json.loads(path.read_text()) if path.exists() else None
+    rp = C.ROOT / "backtest" / "rsi_summary.json"
+    payload["rsi_backtest"] = json.loads(rp.read_text()) if rp.exists() else None
 
 
 def run_markets(payload: dict, cfg: dict) -> None:

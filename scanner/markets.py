@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from . import patterns as P
+from . import rsi as X
 
 # (group, ticker, name). ETFs for US groups (they trade, and they have volume);
 # Yahoo index symbols for world markets.
@@ -89,16 +90,29 @@ def state(c: float, e50: float, e200: float, slope: float) -> str:
     return "Above 200-day" if c > e200 else "Below 200-day"
 
 
-def _weekly_chart(df: pd.DataFrame, ema200: np.ndarray) -> tuple[dict, pd.DatetimeIndex]:
-    """Weekly bars for the last CHART_WEEKS weeks, with the 200-day EMA sampled weekly."""
-    d = df.assign(ema200=ema200)
+def _weekly_chart(df: pd.DataFrame, ema200: np.ndarray, r=None, divs=None) -> tuple[dict, pd.DatetimeIndex]:
+    """Weekly bars for the last CHART_WEEKS weeks, with the 200-day EMA and the daily RSI
+    sampled at each week's close, and divergences placed on their weeks."""
+    d = df.assign(ema200=ema200, rsi=r if r is not None else np.nan)
     w = d.resample("W-FRI").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last",
-                                 "Volume": "sum", "ema200": "last"}).dropna(subset=["Close"])
+                                 "Volume": "sum", "ema200": "last", "rsi": "last"}).dropna(subset=["Close"])
     w = w.iloc[-CHART_WEEKS:]
-    return ({"open": [_r(x) for x in w["Open"]], "high": [_r(x) for x in w["High"]],
-             "low": [_r(x) for x in w["Low"]], "close": [_r(x) for x in w["Close"]],
-             "volume": [_r(x, 0) for x in w["Volume"]], "ema200": [_r(x) for x in w["ema200"]],
-             "dates": [x.strftime("%Y-%m-%d") for x in w.index]}, w.index)
+    out = {"open": [_r(x) for x in w["Open"]], "high": [_r(x) for x in w["High"]],
+           "low": [_r(x) for x in w["Low"]], "close": [_r(x) for x in w["Close"]],
+           "volume": [_r(x, 0) for x in w["Volume"]], "ema200": [_r(x) for x in w["ema200"]],
+           "dates": [x.strftime("%Y-%m-%d") for x in w.index]}
+    if r is not None:
+        out["rsi"] = [_r(x, 1) for x in w["rsi"]]
+        wk = w.index.values
+        dv = []
+        for v in divs or []:
+            a_, b_ = (int(np.searchsorted(wk, df.index.values[v[k]])) for k in ("i1", "i2"))
+            if 0 <= a_ < len(wk) and b_ < len(wk):
+                dv.append({**{k: v[k] for k in ("side", "kind")}, "i1": a_, "i2": b_,
+                           "p1": round(v["p1"], 4), "p2": round(v["p2"], 4),
+                           "r1": round(v["r1"], 1), "r2": round(v["r2"], 1)})
+        out["divs"] = dv
+    return out, w.index
 
 
 def _pattern(a: dict, dates: pd.DatetimeIndex, cfg: dict) -> dict | None:
@@ -161,19 +175,24 @@ def analyse(cfg: dict, fetch_fn=None) -> dict:
         bench = BENCH.get(g)
         rs = float((1 + perf6[t]) / (1 + perf6[bench]) - 1) if bench and bench != t and bench in perf6 else None
         a = P.prepare(*(df[f].to_numpy(dtype=float) for f in ("Open", "High", "Low", "Close", "Volume")))
+        r = X.rsi(c)
+        divs = X.divergences(a["h"], a["l"], c, ema200=e200, r=r)
+        last_day = len(c) - 1
+        fresh_divs = X.recent(divs, last_day, 21)
+        shown = [v for v in divs if v["confirm"] >= last_day - 130]    # last ~6 months on the tile
         try:
             pat = _pattern(a, df.index, mcfg)
         except Exception as err:          # a broken series never stops the page
             print(f"[markets] {t}: {err}", flush=True)
             pat = None
-        ch, _ = _weekly_chart(df, e200)
+        ch, _ = _weekly_chart(df, e200, r, shown)
         pch = None
         if pat:
             # a chart zoomed on the pattern, like the stock cards (weekly when long)
             from .patterns_scan import chart as pchart_data, weekly
             start = int(np.searchsorted(df.index.values, np.datetime64(pat["start_date"])))
             dates = [d.strftime("%Y-%m-%d") for d in df.index]
-            pch = weekly(pchart_data(a, dates, start, len(c) - 1, e200))
+            pch = weekly(pchart_data(a, dates, start, len(c) - 1, e200, r, divs))
         rows.append({
             "group": g, "ticker": t, "name": name, "asof": df.index[-1].strftime("%Y-%m-%d"),
             "close": float(c[-1]), "ema50": _r(e50[-1]), "ema200": _r(e200[-1]),
@@ -182,6 +201,10 @@ def analyse(cfg: dict, fetch_fn=None) -> dict:
             "w1": _r(_chg(c, 5)), "m1": _r(_chg(c, 21)), "m3": _r(_chg(c, 63)),
             "m6": _r(perf6[t]), "m12": _r(_chg(c, 252)), "off_high": _r(c[-1] / hi52 - 1),
             "rs6": _r(rs), "pattern": pat, "_chart": ch, "_pchart": pch,
+            "rsi": _r(r[-1], 1),
+            "divs": [{"side": v["side"], "kind": v["kind"], "name": X.name(v),
+                      "d1": df.index[v["i1"]].strftime("%Y-%m-%d"), "d2": df.index[v["i2"]].strftime("%Y-%m-%d"),
+                      "r1": round(v["r1"], 1), "r2": round(v["r2"], 1)} for v in fresh_divs],
         })
     return {"rows": rows, "health": health}
 

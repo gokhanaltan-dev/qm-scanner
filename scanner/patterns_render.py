@@ -14,21 +14,26 @@ from . import render as R
 
 def _weekly(ch: dict) -> dict:
     """Fold daily bars into weeks (for patterns longer than about a year)."""
-    out = {k: [] for k in ("open", "high", "low", "close", "volume", "ema200")}
+    has_rsi = "rsi" in ch
+    keys = ("open", "high", "low", "close", "volume", "ema200") + (("rsi",) if has_rsi else ())
+    out = {k: [] for k in keys}
     start = ch["start"]
     wk_start = None
     cur = None
+    wmap = []                      # daily index -> weekly index
     for i, d in enumerate(ch["dates"]):
         y, w, _ = date.fromisoformat(d).isocalendar()
         key = (y, w)
         o, h, l, c, v, m = (ch[k][i] for k in ("open", "high", "low", "close", "volume", "ema200"))
+        rv = ch["rsi"][i] if has_rsi else None
         if None in (o, h, l, c):
+            wmap.append(len(out["open"]))     # the week under way
             continue
         if cur is None or key != cur["key"]:
             if cur:
                 for k in out:
                     out[k].append(cur[k])
-            cur = {"key": key, "open": o, "high": h, "low": l, "close": c, "volume": v or 0, "ema200": m}
+            cur = {"key": key, "open": o, "high": h, "low": l, "close": c, "volume": v or 0, "ema200": m, "rsi": rv}
             if wk_start is None and i >= start:
                 wk_start = len(out["open"])
         else:
@@ -37,10 +42,15 @@ def _weekly(ch: dict) -> dict:
             cur["close"] = c
             cur["volume"] += v or 0
             cur["ema200"] = m
+            cur["rsi"] = rv
+        wmap.append(len(out["open"]))
     if cur:
         for k in out:
             out[k].append(cur[k])
     out["start"] = wk_start or 0
+    if has_rsi:
+        out["divs"] = [{**d, "i1": wmap[d["i1"]], "i2": wmap[d["i2"]]} for d in ch.get("divs", [])
+                       if 0 <= d["i1"] < len(wmap) and 0 <= d["i2"] < len(wmap)]
     return out
 
 
@@ -112,12 +122,49 @@ def pattern_chart(ch: dict, s: dict, w: int = 640, h: int = 280) -> Markup:
                      f'<text class="lbl {cls}" x="{w - 2}" y="{round(ly + 3, 1)}" text-anchor="end">{label}</text>')
     parts.append(f'<text class="lbl span-l" x="{round(xs + 4, 1)}" y="{round(ph - 6, 1)}">'
                  f'{s["months"]} month-long {s["name"].upper()}</text>')
+    total = h
+    rsi_v = ch.get("rsi")
+    if rsi_v:
+        # divergence lines on price
+        for d in ch.get("divs", []):
+            if not (0 <= d["i1"] < n and 0 <= d["i2"] < n):
+                continue
+            cls = f'dv {"dvu" if d["side"] == "bull" else "dvd"}{" dvh" if d["kind"] == "hidden" else ""}'
+            parts.append(f'<line class="{cls}" x1="{x(d["i1"])}" x2="{x(d["i2"])}" y1="{y(d["p1"])}" y2="{y(d["p2"])}"/>')
+        rt, rh = h + 6, 70
+        total = rt + rh + 2
+
+        def ry(v):
+            return round(rt + (100 - v) / 100 * rh, 1)
+
+        parts.append(f'<rect class="rpane" x="0" y="{rt}" width="{w - 70}" height="{rh}"/>')
+        for lvl in (30, 70):
+            parts.append(f'<line class="r3070" x1="0" x2="{w - 70}" y1="{ry(lvl)}" y2="{ry(lvl)}"/>'
+                         f'<text class="lbl rl" x="{w - 2}" y="{ry(lvl) + 4}" text-anchor="end">{lvl}</text>')
+        pts = [f"{x(i)},{ry(v)}" for i, v in enumerate(rsi_v) if v is not None and i < n]
+        if len(pts) > 1:
+            parts.append(f'<polyline class="rsi" points="{" ".join(pts)}"/>')
+        last = next((v for v in reversed(rsi_v) if v is not None), None)
+        if last is not None:
+            parts.append(f'<text class="lbl rl" x="4" y="{rt + 11}">RSI(14) {last:.0f}</text>')
+        for d in ch.get("divs", []):
+            if not (0 <= d["i1"] < n and 0 <= d["i2"] < n):
+                continue
+            cls = f'dv {"dvu" if d["side"] == "bull" else "dvd"}{" dvh" if d["kind"] == "hidden" else ""}'
+            parts.append(f'<line class="{cls}" x1="{x(d["i1"])}" x2="{x(d["i2"])}" y1="{ry(d["r1"])}" y2="{ry(d["r2"])}"/>')
+    parts[0] = parts[0].replace(f'viewBox="0 0 {w} {h}"', f'viewBox="0 0 {w} {total}" style="aspect-ratio:{w}/{total}"')
     parts.append("</svg>")
     return Markup("".join(parts))
 
 
 EXTRA_CSS = """
 .chart svg{aspect-ratio:64/28}
+.chart .rpane{fill:none;stroke:var(--rule);stroke-width:1;vector-effect:non-scaling-stroke}
+.chart .r3070{stroke:var(--rule);stroke-dasharray:3 3}
+.chart .rsi{fill:none;stroke:var(--ink);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.chart text.rl{fill:var(--muted)}
+.chart .dv{stroke-width:2.2} .chart .dvu{stroke:var(--up)} .chart .dvd{stroke:var(--down)} .chart .dvh{stroke-dasharray:5 3}
+.key .kdu{border-color:var(--up)} .key .kdd{border-color:var(--down)}
 .chart .span{fill:var(--track);opacity:.55}
 .chart .tarea{fill:var(--up);opacity:.10}
 .bear .chart .tarea{fill:var(--down)}
@@ -147,7 +194,7 @@ td.st-target{color:var(--up)} td.st-negated{color:var(--down)}
 .rows{padding-top:10px} details.row{border-top:1px solid var(--rule);padding:9px 0}
 details.row summary{cursor:pointer;line-height:1.45} details.row summary b{font-size:1.05rem}
 details.row .miss{color:var(--muted);font-size:.85rem}
-details.row .co{margin:6px 0 4px} .chart.mini svg{aspect-ratio:64/23}
+details.row .co{margin:6px 0 4px} .chart.mini svg{width:100%}
 """
 
 TEMPLATE = r"""<!doctype html>
@@ -263,6 +310,25 @@ TEMPLATE = r"""<!doctype html>
   </div>
   {% endfor %}
   {% if bt_notes %}<div class="panel"><ul class="more">{% for n in bt_notes %}<li>{{ n }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if rsi_bt %}
+  <div class="panel scroll">
+    <p class="sum-h">RSI(14) divergences</p>
+    <p class="dim">{{ "{:,}".format(rsi_bt.run.divergences) }} divergences in {{ "{:,}".format(rsi_bt.run.tickers) }} US stocks, judged at the close 5 sessions after the second swing point (when it is first visible). "vs S&amp;P" is the next 20 sessions against the S&amp;P 500 in the signal's direction; an ordinary day in the same stocks gives {{ "%+.2f"|format(-rsi_bt.baseline_x20) }}% for a short and {{ "%+.2f"|format(rsi_bt.baseline_x20) }}% for a long.</p>
+    <table>
+      <thead><tr><th>On their own</th><th>Per year</th><th>vs S&amp;P, 20 days</th><th>Trade at confirmation</th></tr></thead>
+      <tbody>{% for d in rsi_bt.div %}<tr><th>{{ d.label }}</th><td>{{ "{:,}".format(d.per_year) }}</td><td>{{ "%+.2f"|format(d.x20) }}%</td><td class="{{ 'pos' if d.r > 0 else 'neg' }}">{{ rr(d.r) }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <table>
+      <thead><tr><th>Grade A breakouts</th><th>Signals</th><th>Hit target</th><th>Avg R</th></tr></thead>
+      <tbody>
+      {% for lab, k in [('With RSI cooling into the boundary', 'counter'), ('Without', 'no_counter'), ('With a bullish divergence inside the pattern', 'div_in'), ('Without', 'no_div_in')] %}
+        {% set v = rsi_bt.grade_a[k] %}<tr><th>{{ lab }}</th><td>{{ "{:,}".format(v.n) }}</td><td>{{ "%.0f"|format(v.target) }}%</td><td class="pos">{{ rr(v.avg_r) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="dim">Divergences on their own came out at the baseline: no edge on individual US stocks, either side. Inside a pattern, a bullish divergence added nothing. The one useful reading runs against the textbook: when RSI made lower highs while price pressed the boundary, the later breakout did better ({{ rr(rsi_bt.grade_a.counter.avg_r) }} against {{ rr(rsi_bt.grade_a.no_counter.avg_r) }}, in both halves of the test). It moves those setups up the list; the lines are drawn on every chart for reading, not as signals.</p>
+  </div>
+  {% endif %}
 </section>
 {% endif %}
 
@@ -293,8 +359,9 @@ CARD = r"""
   </header>
   <p class="headline">{{ s.name }}{% if confirmed %}, confirmed {{ short(s.confirm_date) }}{% endif %}</p>
   <p class="text">{{ s.text }}</p>
+  {% if s.rsi_notes %}<p class="more">{% for n in s.rsi_notes %}{{ n }}{{ ' ' if not loop.last }}{% endfor %}</p>{% endif %}
   <div class="chart">{{ chart }}</div>
-  <ul class="key"><li><i class="kb"></i>Boundary</li><li><i class="kc"></i>3% confirmation</li><li><i class="kn"></i>Negation</li>{% if confirmed %}<li><i class="kl"></i>Last full day</li>{% endif %}<li><i class="ke"></i>200-day EMA</li></ul>
+  <ul class="key"><li><i class="kb"></i>Boundary</li><li><i class="kc"></i>3% confirmation</li><li><i class="kn"></i>Negation</li>{% if confirmed %}<li><i class="kl"></i>Last full day</li>{% endif %}<li><i class="ke"></i>200-day EMA</li><li><i class="kdu"></i>Bullish RSI divergence</li><li><i class="kdd"></i>Bearish</li></ul>
   <dl class="plan">
     {% if confirmed %}
     <div><dt>Confirmed at</dt><dd>{{ price(s.entry) }}<small>last close {{ price(s.close) }}</small></dd></div>
@@ -336,10 +403,10 @@ ROWS = r"""
   <details class="row">
     <summary><b>{{ s.ticker }}</b> {{ s.name }} · {{ (s.days / 21)|round|int }}m ·
       {% if confirmed %}confirmed {{ short(s.confirm_date) }} at {{ price(s.entry) }}{% else %}{{ 'above' if s.side == 'bull' else 'below' }} {{ price(s.confirm_at) }}, {{ pct(s.dist, 1, false) }} away{% endif %}
-      · target {{ price(s.target) }}{% if s.side == 'bull' %} <span class="miss">{{ missing(s) }}</span>{% endif %}</summary>
+      · target {{ price(s.target) }}{% if s.div_against and s.side == 'bull' %} · <span class="pos">RSI cooled into boundary</span>{% elif s.div_against %} · <span class="neg">RSI divergence against</span>{% endif %}{% if s.side == 'bull' %} <span class="miss">{{ missing(s) }}</span>{% endif %}</summary>
     <p class="co">{{ company(s.company) }}{% if s.industry %}{{ ', ' if s.company }}{{ s.industry }}{% endif %} · <a href="{{ tv(s.ticker) }}">TradingView</a></p>
     <div class="chart mini">{{ chart(s) }}</div>
-    <p class="dim">{{ s.text }}</p>
+    <p class="dim">{{ s.text }}{% for n in s.rsi_notes or [] %} {{ n }}{% endfor %}</p>
   </details>
   {% endfor %}
 </div>
@@ -366,6 +433,7 @@ STEPS = [
     "On a confirmed close, the protective stop goes under the negation level, or under the last full day's low if you prefer a tight stop (more stop-outs, smaller losses).",
     "The price target is the pattern's height measured from the boundary. Once price reaches the target area (80% of the way), protect the open profit: trail the stop.",
     "A breakout that rallies straight into the target area is usually a Type 1 and often runs past the target. Pullbacks to the boundary are normal; a close back through the negation level ends the trade.",
+    "RSI divergences are drawn on every chart (green bullish, red bearish, dashed hidden). Treat them as context: on their own they had no edge on US stocks. RSI making lower highs into the boundary before a breakout was a plus, not a warning.",
     "Expect more losers than winners: in the backtest 44% of grade A breakouts reached their target and the median trade lost a little. The edge is the size of the winners, so never let a stop slide.",
     "Size every position from the distance to your stop, never from conviction.",
 ]
@@ -442,7 +510,7 @@ def page(p: dict) -> str:
                                     missing=missing))
 
     bt = p.get("backtest")
-    extra = {"bt": bt, "bt_line": None, "bt_notes": (bt or {}).get("notes")}
+    extra = {"bt": bt, "bt_line": None, "bt_notes": (bt or {}).get("notes"), "rsi_bt": p.get("rsi_backtest")}
     if bt:
         extra["bt_from"] = R._month(bt["run"]["first"])
         extra["bt_to"] = R._month(bt["run"]["last"])

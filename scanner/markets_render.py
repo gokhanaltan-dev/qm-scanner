@@ -13,7 +13,8 @@ from .patterns_render import _style, pattern_chart
 
 
 def candles(ch: dict, w: int = 340, h: int = 150) -> Markup:
-    """A small weekly chart: candles and the 200-day EMA (sampled weekly)."""
+    """A small weekly chart: candles, the 200-day EMA (sampled weekly), and under it an RSI
+    strip with recent divergences drawn on both."""
     nan = float("nan")
     o, hi, lo, c = ([nan if x is None else x for x in ch[k]] for k in ("open", "high", "low", "close"))
     ema = [nan if x is None else x for x in ch["ema200"]]
@@ -43,8 +44,29 @@ def candles(ch: dict, w: int = 340, h: int = 150) -> Markup:
         (up if c[i] >= o[i] else down).append(seg)
     pts = [f"{x(i)},{y(p)}" for i, p in enumerate(ema) if not math.isnan(p)]
     line = f'<polyline class="ema" points="{" ".join(pts)}"/>' if len(pts) > 1 else ""
-    return Markup(f'<svg viewBox="0 0 {w} {h}" preserveAspectRatio="none" role="img">{line}'
-                  f'<path class="cup" d="{"".join(up)}"/><path class="cdown" d="{"".join(down)}"/></svg>')
+    extra, total = "", h
+    rv = ch.get("rsi")
+    if rv:
+        rt, rh = h + 4, 40
+        total = rt + rh
+
+        def ry(v):
+            return round(rt + (100 - v) / 100 * rh, 1)
+
+        rp = [f"{x(i)},{ry(v)}" for i, v in enumerate(rv) if v is not None and i < n]
+        extra += (f'<rect class="rpane" x="0" y="{rt}" width="{w}" height="{rh}"/>'
+                  f'<line class="r3070" x1="0" x2="{w}" y1="{ry(30)}" y2="{ry(30)}"/>'
+                  f'<line class="r3070" x1="0" x2="{w}" y1="{ry(70)}" y2="{ry(70)}"/>')
+        if len(rp) > 1:
+            extra += f'<polyline class="rsi" points="{" ".join(rp)}"/>'
+        for d in ch.get("divs", []):
+            if not (0 <= d["i1"] < n and 0 <= d["i2"] < n):
+                continue
+            cls = f'dv {"dvu" if d["side"] == "bull" else "dvd"}{" dvh" if d["kind"] == "hidden" else ""}'
+            extra += (f'<line class="{cls}" x1="{x(d["i1"])}" x2="{x(d["i2"])}" y1="{y(d["p1"])}" y2="{y(d["p2"])}"/>'
+                      f'<line class="{cls}" x1="{x(d["i1"])}" x2="{x(d["i2"])}" y1="{ry(d["r1"])}" y2="{ry(d["r2"])}"/>')
+    return Markup(f'<svg viewBox="0 0 {w} {total}" style="aspect-ratio:{w}/{total}" preserveAspectRatio="none" role="img">{line}'
+                  f'<path class="cup" d="{"".join(up)}"/><path class="cdown" d="{"".join(down)}"/>{extra}</svg>')
 
 
 def breadth_chart(hist: dict, w: int = 640, h: int = 170) -> Markup:
@@ -85,7 +107,7 @@ EXTRA = """
 .st.Above{color:var(--up)} .st.Below{color:var(--down)}
 .tile .nums{display:flex;gap:10px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin:4px 0}
 .tile .nums b{color:var(--ink);font-weight:600}
-.tile .chart svg{aspect-ratio:34/15;width:100%}
+.tile .chart svg{width:100%}
 .tile .pat{font-size:.82rem;margin:4px 0 0}
 .bchart svg{width:100%;aspect-ratio:64/17}
 .bchart .b200{fill:none;stroke:var(--ma10);stroke-width:2;vector-effect:non-scaling-stroke}
@@ -136,7 +158,7 @@ TEMPLATE = r"""<!doctype html>
 
 <section>
   <h2>US indexes</h2>
-  <p class="lede">Weekly candles over about two and a half years; the dotted line is the 200-day EMA. The equal-weight S&amp;P and the small caps show whether the average stock is joining in.</p>
+  <p class="lede">Weekly candles over about two and a half years; the dotted line is the 200-day EMA, the strip below is the 14-day RSI with any divergence of the last six months drawn in (green bullish, red bearish, dashed hidden). Read them as context: tested on 81,766 divergences in US stocks since 2013 they had no edge on their own. The equal-weight S&amp;P and the small caps show whether the average stock is joining in.</p>
   <div class="tiles">{% for r in by.us %}{{ tile(r) }}{% endfor %}</div>
 </section>
 
@@ -196,8 +218,9 @@ TEMPLATE = r"""<!doctype html>
 TILE = r"""
 <div class="tile">
   <h3><span><a href="{{ tv(r.ticker) }}">{{ r.name }}</a> <small>{{ r.ticker }}</small></span><span class="st {{ r.state.split(' ')[0] }}">{{ r.state }}</span></h3>
-  <div class="nums"><span>1m <b>{{ p(r.m1) }}</b></span><span>3m <b>{{ p(r.m3) }}</b></span><span>6m <b>{{ p(r.m6) }}</b></span>{% if r.rs6 is not none %}<span>vs {{ bench(r) }} <b>{{ p(r.rs6) }}</b></span>{% endif %}<span>from high <b>{{ p(r.off_high) }}</b></span></div>
+  <div class="nums"><span>1m <b>{{ p(r.m1) }}</b></span><span>3m <b>{{ p(r.m3) }}</b></span><span>6m <b>{{ p(r.m6) }}</b></span>{% if r.rs6 is not none %}<span>vs {{ bench(r) }} <b>{{ p(r.rs6) }}</b></span>{% endif %}<span>from high <b>{{ p(r.off_high) }}</b></span>{% if r.rsi is not none %}<span>RSI <b>{{ "%.0f"|format(r.rsi) }}</b></span>{% endif %}</div>
   <div class="chart">{{ chart(r) }}</div>
+  {% for d in r.divs or [] %}<p class="pat {{ 'pos' if d.side == 'bull' else 'neg' }}">{{ d.name }}, {{ short(d.d1) }} to {{ short(d.d2) }} (RSI {{ "%.0f"|format(d.r1) }} to {{ "%.0f"|format(d.r2) }}).</p>{% endfor %}
   {% if r.pattern %}<p class="pat"><b>{{ r.pattern.name }}</b>, {{ (r.pattern.days / 21)|round|int }} months: {% if r.pattern.confirmed %}confirmed {{ short(r.pattern.confirmed) }}{% else %}{{ 'above' if r.pattern.side == 'bull' else 'below' }} {{ price(r.pattern.confirm_at) }} confirms ({{ p(r.pattern.dist) }} away){% endif %}, target {{ price(r.pattern.target) }}.</p>{% endif %}
 </div>
 """
@@ -296,6 +319,10 @@ def page(m: dict) -> str:
         bullets.append("Strongest industries: " + ", ".join(f"{r['name']} ({R.pct(r['rs6'], 0)})" for r in by["industry"][:4]) + ".")
     if breadth:
         bullets.append(f"{breadth['highs']} US stocks at 52-week highs, {breadth['lows']} at lows.")
+    dv = [r for r in rows if r.get("divs") and r["group"] in ("us", "sector", "world", "cross")]
+    if dv:
+        bullets.append("RSI divergences in the last month: " + "; ".join(
+            f"{r['name']} ({'bullish' if r['divs'][-1]['side'] == 'bull' else 'bearish'}, {r['divs'][-1]['kind']})" for r in dv[:10]) + ".")
     conf = [r for r in events if r["pattern"].get("confirmed")]
     if conf:
         bullets.append("Confirmed this week: " + "; ".join(
