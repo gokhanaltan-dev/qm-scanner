@@ -960,12 +960,6 @@
 "industry": "Real Estate"
 },
 {
-"symbol": "AHT",
-"name": "Ashford Hospitality Trust Inc Common Stock",
-"sector": "Real Estate",
-"industry": "Real Estate Investment Trusts"
-},
-{
 "symbol": "AI",
 "name": "C3.ai Inc. Class A Common Stock",
 "sector": "Technology",
@@ -11064,6 +11058,12 @@
 "industry": "Finance/Investors Services"
 },
 {
+"symbol": "FDVS",
+"name": "Foodverse Holding Limited Class A Ordinary Shares",
+"sector": "Consumer Discretionary",
+"industry": "Restaurants"
+},
+{
 "symbol": "FDX",
 "name": "FedEx Corporation Common Stock",
 "sector": "Consumer Discretionary",
@@ -12034,12 +12034,6 @@
 "name": "Forefront Tech Holdings Acquisition Corp Class A Ordinary Shares",
 "sector": "Finance",
 "industry": "Blank Checks"
-},
-{
-"symbol": "FTHM",
-"name": "Fathom Holdings Inc. Common Stock",
-"sector": "Finance",
-"industry": "Real Estate"
 },
 {
 "symbol": "FTI",
@@ -20227,7 +20221,7 @@
 },
 {
 "symbol": "MYND",
-"name": "Mynd.ai Inc. American Depositary Shares",
+"name": "Mynd.ai Inc. American Depositary Shares each representing seventy-five (75) Class A Ordinary Shares",
 "sector": "Technology",
 "industry": "Computer peripheral equipment"
 },
@@ -21342,6 +21336,12 @@
 "industry": "Telecommunications Equipment"
 },
 {
+"symbol": "NTH",
+"name": "Nth Cycle Holdings Inc. Common Stock",
+"sector": "Industrials",
+"industry": "Environmental Services"
+},
+{
 "symbol": "NTHI",
 "name": "NeOnc Technologies Holdings Inc. Common Stock",
 "sector": "Health Care",
@@ -22405,7 +22405,7 @@
 },
 {
 "symbol": "OPRA",
-"name": "Opera Limited American Depositary Shares",
+"name": "Opera Limited Ordinary Shares",
 "sector": "Technology",
 "industry": "Computer Software: Prepackaged Software"
 },
@@ -29250,12 +29250,6 @@
 "industry": "EDP Services"
 },
 {
-"symbol": "TGL",
-"name": "Treasure Global Inc. Common Stock",
-"sector": "Consumer Discretionary",
-"industry": "Business Services"
-},
-{
 "symbol": "TGLS",
 "name": "Tecnoglass Holdings Inc. Common Stock",
 "sector": "Consumer Discretionary",
@@ -29588,8 +29582,8 @@
 {
 "symbol": "TMS",
 "name": "Teamshares Inc. Common Stock",
-"sector": "",
-"industry": ""
+"sector": "Finance",
+"industry": "Blank Checks"
 },
 {
 "symbol": "TMTS",
