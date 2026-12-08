@@ -45,3 +45,15 @@ def test_no_look_ahead():
         a = [(d["i1"], d["i2"], d["kind"], d["side"]) for d in full if d["confirm"] <= e]
         b = [(d["i1"], d["i2"], d["kind"], d["side"]) for d in cut]
         assert a == b, e
+
+
+def test_markets_unfinished_bar():
+    import pandas as pd
+    from scanner.markets import unfinished
+    now = pd.Timestamp("2026-12-08 03:00", tz="UTC")
+    today, yday = pd.Timestamp("2026-12-08"), pd.Timestamp("2026-12-07")
+    assert unfinished("^N225", today, now)          # Tokyo still trading
+    assert not unfinished("^N225", yday, now)
+    assert unfinished("SPY", today, now)
+    assert not unfinished("^N225", today, pd.Timestamp("2026-12-08 07:00", tz="UTC"))
+    assert unfinished("BTC-USD", today, pd.Timestamp("2026-12-08 23:00", tz="UTC"))

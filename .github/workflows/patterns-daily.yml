@@ -2,8 +2,13 @@ name: Daily chart-pattern scan
 
 on:
   schedule:
-    # 23:10 UTC, Monday to Friday: after the US close and after the daily breakout scan
+    # 23:10 UTC, Monday to Friday: after the US close and after the daily breakout scan.
+    # GitHub delays or drops scheduled runs when it is busy, so two backups follow
+    # (02:20 and 05:20 UTC, Tuesday to Saturday); each skips itself when the evening's
+    # scan has already published.
     - cron: "10 23 * * 1-5"
+    - cron: "20 2 * * 2-6"
+    - cron: "20 5 * * 2-6"
   workflow_dispatch: {}
   push:
     branches: [main]
@@ -36,24 +41,43 @@ jobs:
         with:
           ref: main
 
+      - name: Skip a backup run when tonight's scan already published
+        id: fresh
+        env:
+          CRON: ${{ github.event.schedule }}
+        run: |
+          skip=false
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$CRON" != "10 23 * * 1-5" ] && [ -f data/patterns_latest.json ]; then
+            age=$(python3 -c "import json,datetime as d;g=json.load(open('data/patterns_latest.json'))['generated'];t=d.datetime.strptime(g,'%Y-%m-%d %H:%M UTC').replace(tzinfo=d.timezone.utc);print(int((d.datetime.now(d.timezone.utc)-t).total_seconds()//3600))")
+            echo "last scan published ${age}h ago"
+            if [ "$age" -lt 10 ]; then skip=true; fi
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-python@v5
+        if: steps.fresh.outputs.skip != 'true'
         with:
           python-version: "3.13"
           cache: pip
 
       - name: Install
+        if: steps.fresh.outputs.skip != 'true'
         run: pip install -r requirements.txt
 
       - name: Run the chart-pattern scan
+        if: steps.fresh.outputs.skip != 'true'
         run: python -m scanner.patterns_scan
 
       - name: Rebuild the daily page from its last scan
+        if: steps.fresh.outputs.skip != 'true'
         run: python -m scanner.build --render
 
       - name: Rebuild the long-base page from its last weekly scan
+        if: steps.fresh.outputs.skip != 'true'
         run: python -m scanner.bases_scan --render
 
       - name: Save the pattern log
+        if: steps.fresh.outputs.skip != 'true'
         run: |
           git config user.name "qm-scanner-bot"
           git config user.email "qm-scanner-bot@users.noreply.github.com"
@@ -67,19 +91,22 @@ jobs:
           fi
 
       - uses: actions/configure-pages@v5
+        if: steps.fresh.outputs.skip != 'true'
 
       - uses: actions/upload-pages-artifact@v4
+        if: steps.fresh.outputs.skip != 'true'
         with:
           path: site
 
       - id: first_try
+        if: steps.fresh.outputs.skip != 'true'
         continue-on-error: true
         uses: actions/deploy-pages@v4
 
       # GitHub sometimes cannot find the uploaded page on the first try
-      - if: steps.first_try.outcome == 'failure'
+      - if: steps.fresh.outputs.skip != 'true' && steps.first_try.outcome == 'failure'
         run: sleep 45
 
       - id: deployment
-        if: steps.first_try.outcome == 'failure'
+        if: steps.fresh.outputs.skip != 'true' && steps.first_try.outcome == 'failure'
         uses: actions/deploy-pages@v4

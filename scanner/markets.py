@@ -62,6 +62,27 @@ UNIVERSE = [
     ("cross", "SI=F", "Silver"), ("cross", "HG=F", "Copper"),
     ("cross", "CL=F", "Crude oil (WTI)"), ("cross", "BTC-USD", "Bitcoin"),
 ]
+# Latest regular close of each market in UTC (the later of summer and winter time), so
+# that a run during a market's session never treats its unfinished day as a close.
+CLOSE_UTC = {
+    "^FTSE": 16.6, "^GDAXI": 16.6, "^FCHI": 16.6, "^STOXX50E": 16.6, "FTSEMIB.MI": 16.6,
+    "^IBEX": 16.6, "^SSMI": 16.6, "^AEX": 16.6, "XU100.IS": 15.2, "^N225": 6.5,
+    "^HSI": 8.2, "^NSEI": 10.0, "^KS11": 6.6, "^TWII": 5.6, "^AXJO": 6.2,
+    "GC=F": 22.0, "SI=F": 22.0, "HG=F": 22.0, "CL=F": 22.0, "DX-Y.NYB": 22.0,
+    "BTC-USD": 24.0,
+}
+US_CLOSE_UTC = 21.1          # US-listed ETFs and North/South American indexes
+
+
+def unfinished(t: str, last: pd.Timestamp, now: pd.Timestamp | None = None) -> bool:
+    """True when the last bar is today's and that market has not closed yet."""
+    now = now or pd.Timestamp.now(tz="UTC")
+    if last.date() < now.date():
+        return False
+    close = CLOSE_UTC.get(t, US_CLOSE_UTC)
+    return now.hour + now.minute / 60 < close
+
+
 BENCH = {"us": "SPY", "sector": "SPY", "industry": "SPY", "world": "ACWI"}
 HISTORY_DAYS = 365 * 3 + 60
 CHART_WEEKS = 130
@@ -157,6 +178,8 @@ def analyse(cfg: dict, fetch_fn=None) -> dict:
         df = pd.DataFrame({f: bars[f][t] for f in ("Open", "High", "Low", "Close", "Volume") if f in bars})
         df = df.dropna(subset=["Close"])
         df = df[df["Close"] > 0]
+        if len(df) and unfinished(t, df.index[-1]):
+            df = df.iloc[:-1]
         if len(df) < 260:
             continue
         for f in ("Open", "High", "Low"):
