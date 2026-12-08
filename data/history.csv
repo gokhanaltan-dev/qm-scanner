@@ -511,14 +511,14 @@ date,ticker,setup,status,score,grade,regime,close,trigger,stop
 2026-12-07,RSKD,breakout,ready,73,B,red,10.41,10.84,10.26
 2026-12-07,PRCH,breakout,ready,72,B,red,21.7,22.66,21.56
 2026-12-07,TMDX,breakout,ready,68,B,red,94.46,99.0,93.93
-2026-12-07,CHTR,breakout,fired,69,B,red,160.02,156.56,147.0
+2026-12-07,CHTR,breakout,fired,69,B,red,160.02,156.56,146.96
 2026-12-07,FIGS,breakout,building,81,A,red,22.0,24.26,22.95
 2026-12-07,ENOV,breakout,building,77,A,red,28.26,29.64,28.4
 2026-12-07,TGLS,breakout,building,69,B,red,55.83,59.75,56.89
-2026-12-07,ANF,breakout,building,66,B,red,180.21,193.48,182.91
+2026-12-07,ANF,breakout,building,66,B,red,180.21,193.48,182.9
 2026-12-07,BLMN,breakout,building,62,B,red,11.0,11.81,11.12
 2026-12-07,KRSA,breakout,building,61,C,red,43.72,48.1,43.41
-2026-12-07,CDNA,breakout,building,59,C,red,85.56,88.22,83.22
+2026-12-07,CDNA,breakout,building,58,C,red,85.56,88.22,83.21
 2026-12-07,IBTA,breakout,building,58,C,red,57.03,60.0,57.48
 2026-12-07,MAZE,breakout,building,58,C,red,34.55,38.0,35.66
 2026-12-07,KSS,breakout,building,56,C,red,25.21,28.78,27.16
