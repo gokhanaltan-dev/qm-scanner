@@ -1028,8 +1028,8 @@
 {
 "symbol": "AIIO",
 "name": "Robo.ai Inc. Class B Ordinary Shares",
-"sector": "Technology",
-"industry": "Computer Software: Prepackaged Software"
+"sector": "Industrials",
+"industry": "Auto Manufacturing"
 },
 {
 "symbol": "AIIR",
@@ -2542,12 +2542,6 @@
 "name": "Academy Sports and Outdoors Inc. Common Stock",
 "sector": "Consumer Discretionary",
 "industry": "Other Specialty Stores"
-},
-{
-"symbol": "ASPC",
-"name": "A SPAC III Acquisition Corp. Class A Ordinary Shares",
-"sector": "Finance",
-"industry": "Blank Checks"
 },
 {
 "symbol": "ASPE",
@@ -4327,7 +4321,7 @@
 },
 {
 "symbol": "BLNK",
-"name": "Blink Charging Co. Common Stock",
+"name": "Blink Energy Co. Common Stock",
 "sector": "Miscellaneous",
 "industry": "Industrial Machinery/Components"
 },
@@ -5528,8 +5522,8 @@
 {
 "symbol": "CAPS",
 "name": "Capstone Holding Corp. Common Stock",
-"sector": "Consumer Discretionary",
-"industry": "RETAIL: Building Materials"
+"sector": "Health Care",
+"industry": "Biotechnology: Pharmaceutical Preparations"
 },
 {
 "symbol": "CAQ",
@@ -6110,8 +6104,8 @@
 {
 "symbol": "CEPV",
 "name": "Cantor Equity Partners V Inc. Class A Ordinary Shares",
-"sector": "",
-"industry": ""
+"sector": "Finance",
+"industry": "Blank Checks"
 },
 {
 "symbol": "CERS",
@@ -16128,12 +16122,6 @@
 "industry": "Biotechnology: Pharmaceutical Preparations"
 },
 {
-"symbol": "JATT",
-"name": "JATT II Acquisition Corp Ordinary Shares",
-"sector": "Finance",
-"industry": "Blank Checks"
-},
-{
 "symbol": "JAZZ",
 "name": "Jazz Pharmaceuticals plc Common Stock (Ireland)",
 "sector": "Health Care",
@@ -17188,12 +17176,6 @@
 "name": "Loews Corporation Common Stock",
 "sector": "Finance",
 "industry": "Property-Casualty Insurers"
-},
-{
-"symbol": "LAB",
-"name": "Standard BioTools Inc. Common Stock",
-"sector": "Industrials",
-"industry": "Biotechnology: Laboratory Analytical Instruments"
 },
 {
 "symbol": "LABT",
@@ -20275,9 +20257,9 @@
 },
 {
 "symbol": "NACB",
-"name": "National Capital Bancorp Inc.",
-"sector": "",
-"industry": ""
+"name": "National Capital Bancorp Inc. Common Stock",
+"sector": "Finance",
+"industry": "Major Banks"
 },
 {
 "symbol": "NAGE",
@@ -22208,8 +22190,8 @@
 {
 "symbol": "OMSW",
 "name": "Ohmyswift Limited Class A Ordinary Shares",
-"sector": "",
-"industry": ""
+"sector": "Finance",
+"industry": "Real Estate"
 },
 {
 "symbol": "ON",
