@@ -20275,7 +20275,7 @@
 },
 {
 "symbol": "NACB",
-"name": "ODNB Financial Corporation",
+"name": "National Capital Bancorp Inc.",
 "sector": "",
 "industry": ""
 },
@@ -22204,6 +22204,12 @@
 "name": "OMS Energy Technologies Inc. Ordinary Shares",
 "sector": "Consumer Discretionary",
 "industry": "Oil and Gas Field Machinery"
+},
+{
+"symbol": "OMSW",
+"name": "Ohmyswift Limited Class A Ordinary Shares",
+"sector": "",
+"industry": ""
 },
 {
 "symbol": "ON",
@@ -27430,6 +27436,12 @@
 "name": "Super Micro Computer Inc. Common Stock",
 "sector": "Technology",
 "industry": "Computer Manufacturing"
+},
+{
+"symbol": "SMDS",
+"name": "DS Smith plc American Depositary Shares each representing five (5) ordinary shares",
+"sector": "Consumer Discretionary",
+"industry": "Containers/Packaging"
 },
 {
 "symbol": "SMFG",
@@ -33532,6 +33544,12 @@
 "name": "Zymeworks Inc. Common Stock",
 "sector": "Health Care",
 "industry": "Biotechnology: Pharmaceutical Preparations"
+},
+{
+"symbol": "ZYMX",
+"name": "JBDI Holdings Limited Class A Ordinary Shares",
+"sector": "",
+"industry": ""
 },
 {
 "symbol": "ZYN",
