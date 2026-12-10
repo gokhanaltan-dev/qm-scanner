@@ -22176,12 +22176,6 @@
 "industry": "Biotechnology: Pharmaceutical Preparations"
 },
 {
-"symbol": "OMEX",
-"name": "Odyssey Marine Exploration Inc. Common Stock",
-"sector": "Consumer Discretionary",
-"industry": "Marine Transportation"
-},
-{
 "symbol": "OMF",
 "name": "OneMain Holdings Inc. Common Stock",
 "sector": "Finance",
@@ -25490,8 +25484,8 @@
 {
 "symbol": "RITR",
 "name": "Reitar Logtech Holdings Limited Class A Ordinary shares",
-"sector": "",
-"industry": ""
+"sector": "Finance",
+"industry": "Real Estate"
 },
 {
 "symbol": "RIVN",
@@ -25828,12 +25822,6 @@
 "name": "Republic Power Group Limited Class A Ordinary Shares",
 "sector": "Technology",
 "industry": "Computer Software: Prepackaged Software"
-},
-{
-"symbol": "RPID",
-"name": "Rapid Micro Biosystems Inc. Class A Common Stock",
-"sector": "Industrials",
-"industry": "Biotechnology: Laboratory Analytical Instruments"
 },
 {
 "symbol": "RPM",
@@ -29232,12 +29220,6 @@
 "industry": "Industrial Machinery/Components"
 },
 {
-"symbol": "TGHL",
-"name": "The GrowHub Limited Class A Ordinary Shares",
-"sector": "Technology",
-"industry": "EDP Services"
-},
-{
 "symbol": "TGLS",
 "name": "Tecnoglass Holdings Inc. Common Stock",
 "sector": "Consumer Discretionary",
@@ -29498,8 +29480,8 @@
 {
 "symbol": "TLWR",
 "name": "Talawar Tx Inc. Common stock",
-"sector": "",
-"industry": ""
+"sector": "Health Care",
+"industry": "Biotechnology: Biological Products (No Diagnostic Substances)"
 },
 {
 "symbol": "TLX",
@@ -30092,8 +30074,8 @@
 {
 "symbol": "TSGB",
 "name": "Treasure Global Inc. Common Stock",
-"sector": "",
-"industry": ""
+"sector": "Consumer Discretionary",
+"industry": "Business Services"
 },
 {
 "symbol": "TSHA",
