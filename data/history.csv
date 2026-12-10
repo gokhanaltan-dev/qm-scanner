@@ -560,6 +560,7 @@ date,ticker,setup,status,score,grade,regime,close,trigger,stop
 2026-12-09,CDNA,breakout,ready,67,B,red,84.47,88.22,83.4
 2026-12-09,DCTH,breakout,ready,64,B,red,20.4,21.14,20.12
 2026-12-09,NCLH,breakout,ready,61,C,red,19.07,19.6,18.76
+2026-12-09,XHG,breakout,fired,68,B,red,7.92,3.46,3.26
 2026-12-09,MBX,ep,today,87,A+,red,80.38,81.49,74.39
 2026-12-09,AVAV,ep,today,69,B,red,140.05,142.3,132.55
 2026-12-09,DNTH,ep,today,67,B,red,98.09,99.63,93.01
