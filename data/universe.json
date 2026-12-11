@@ -1308,12 +1308,6 @@
 "industry": "Medical Specialities"
 },
 {
-"symbol": "ALIS",
-"name": "Calisa Acquisition Corp Ordinary shares",
-"sector": "",
-"industry": ""
-},
-{
 "symbol": "ALIT",
 "name": "Alight Inc. Class A Common Stock",
 "sector": "Consumer Discretionary",
@@ -1940,8 +1934,8 @@
 {
 "symbol": "AOMC",
 "name": "American Ocean Minerals Corporation Common Stock",
-"sector": "",
-"industry": ""
+"sector": "Consumer Discretionary",
+"industry": "Marine Transportation"
 },
 {
 "symbol": "AOMR",
@@ -5528,8 +5522,8 @@
 {
 "symbol": "CAPS",
 "name": "Capstone Holding Corp. Common Stock",
-"sector": "Health Care",
-"industry": "Biotechnology: Pharmaceutical Preparations"
+"sector": "Consumer Discretionary",
+"industry": "RETAIL: Building Materials"
 },
 {
 "symbol": "CAQ",
@@ -15606,12 +15600,6 @@
 "industry": "Advertising"
 },
 {
-"symbol": "INV",
-"name": "Innventure Inc. Common Stock",
-"sector": "Finance",
-"industry": "Blank Checks"
-},
-{
 "symbol": "INVA",
 "name": "Innoviva Inc. Common Stock",
 "sector": "Health Care",
@@ -25180,12 +25168,6 @@
 "name": "Chicago Atlantic Real Estate Finance Inc. Common Stock",
 "sector": "Real Estate",
 "industry": "Real Estate Investment Trusts"
-},
-{
-"symbol": "REFR",
-"name": "Research Frontiers Incorporated Common Stock",
-"sector": "Miscellaneous",
-"industry": "Multi-Sector Companies"
 },
 {
 "symbol": "REG",
