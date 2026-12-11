@@ -1938,6 +1938,12 @@
 "industry": "Biotechnology: Pharmaceutical Preparations"
 },
 {
+"symbol": "AOMC",
+"name": "American Ocean Minerals Corporation Common Stock",
+"sector": "",
+"industry": ""
+},
+{
 "symbol": "AOMR",
 "name": "Angel Oak Mortgage REIT Inc. Common Stock",
 "sector": "Finance",
@@ -5134,12 +5140,6 @@
 "name": "Burlington Stores Inc. Common Stock",
 "sector": "Consumer Discretionary",
 "industry": "Department/Specialty Retail Stores"
-},
-{
-"symbol": "BURU",
-"name": "Nuburu Inc. Common Stock",
-"sector": "Miscellaneous",
-"industry": "Industrial Machinery/Components"
 },
 {
 "symbol": "BUSE",

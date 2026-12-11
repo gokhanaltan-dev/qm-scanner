@@ -581,12 +581,12 @@ date,ticker,setup,status,score,grade,regime,close,trigger,stop
 2026-12-09,XNCR,breakout,building,59,C,red,40.14,43.29,41.02
 2026-12-10,VRDN,breakout,ready,93,A+,amber,38.54,40.0,38.04
 2026-12-10,KOD,breakout,ready,84,A,amber,116.82,123.0,115.76
-2026-12-10,GDYN,breakout,ready,78,A,amber,14.89,15.26,14.57
+2026-12-10,GDYN,breakout,ready,79,A,amber,14.89,15.26,14.57
 2026-12-10,ERAS,breakout,ready,66,B,amber,18.66,19.5,17.99
-2026-12-10,GTN,breakout,fired,79,A,amber,7.33,7.13,6.89
+2026-12-10,GTN,breakout,fired,79,A,amber,7.33,7.13,6.88
 2026-12-10,MATW,ep,today,70,B,amber,20.68,20.82,19.89
-2026-12-10,MBX,ep,holding,69,B,amber,82.95,85.82,78.01
-2026-12-10,PNRG,breakout,building,71,B,amber,245.64,257.13,245.98
+2026-12-10,MBX,ep,holding,69,B,amber,82.95,85.84,78.03
+2026-12-10,PNRG,breakout,building,71,B,amber,245.64,257.13,245.96
 2026-12-10,IRWD,breakout,building,69,B,amber,5.79,6.44,6.12
 2026-12-10,MRNA,breakout,building,69,B,amber,238.7,271.39,252.69
 2026-12-10,SMMT,breakout,building,69,B,amber,24.77,29.15,26.08
@@ -595,8 +595,8 @@ date,ticker,setup,status,score,grade,regime,close,trigger,stop
 2026-12-10,SG,breakout,building,67,B,amber,12.88,14.49,13.56
 2026-12-10,EVER,breakout,building,65,B,amber,29.03,30.28,28.89
 2026-12-10,FIGS,breakout,building,64,B,amber,21.22,24.26,23.1
-2026-12-10,LSCC,breakout,building,64,B,amber,136.75,155.74,144.07
-2026-12-10,UI,breakout,building,64,B,amber,724.37,762.12,726.52
+2026-12-10,LSCC,breakout,building,64,B,amber,136.75,155.74,144.06
+2026-12-10,UI,breakout,building,64,B,amber,724.37,762.12,726.35
 2026-12-10,BIP,breakout,building,63,B,amber,47.56,51.03,48.9
 2026-12-10,BB,breakout,building,62,B,amber,10.59,11.47,10.76
 2026-12-10,NCLH,breakout,building,62,B,amber,18.74,19.6,18.78
