@@ -13596,6 +13596,12 @@
 "industry": "Military/Government/Technical"
 },
 {
+"symbol": "GVAI",
+"name": "Goodvision AI Holding Limited Class A Ordinary shares",
+"sector": "Technology",
+"industry": "EDP Services"
+},
+{
 "symbol": "GVH",
 "name": "Globavend Holdings Limited Ordinary Shares",
 "sector": "Industrials",
@@ -16078,12 +16084,6 @@
 "name": "Jack In The Box Inc. Common Stock",
 "sector": "Consumer Discretionary",
 "industry": "Restaurants"
-},
-{
-"symbol": "JACS",
-"name": "Jackson Acquisition Company II Class A Ordinary Shares",
-"sector": "",
-"industry": ""
 },
 {
 "symbol": "JAGU",
@@ -21708,12 +21708,6 @@
 "industry": "Semiconductors"
 },
 {
-"symbol": "NXTC",
-"name": "NextCure Inc. Common Stock",
-"sector": "Health Care",
-"industry": "Biotechnology: Pharmaceutical Preparations"
-},
-{
 "symbol": "NXTS",
 "name": "Nexentis Technologies Inc. Common Stock",
 "sector": "Industrials",
@@ -26070,12 +26064,6 @@
 "industry": "Business Services"
 },
 {
-"symbol": "RYET",
-"name": "Ruanyun Edai Technology Inc. Ordinary shares",
-"sector": "Technology",
-"industry": "Computer Software: Prepackaged Software"
-},
-{
 "symbol": "RYM",
 "name": "RYTHM Inc. Common Stock",
 "sector": "Consumer Staples",
@@ -28210,12 +28198,6 @@
 "name": "STERIS plc (Ireland) Ordinary Shares",
 "sector": "Health Care",
 "industry": "Industrial Specialties"
-},
-{
-"symbol": "STEM",
-"name": "Stem Inc. Class A Common Stock",
-"sector": "Technology",
-"industry": "EDP Services"
 },
 {
 "symbol": "STEP",
