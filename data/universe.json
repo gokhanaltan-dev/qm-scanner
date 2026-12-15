@@ -102,6 +102,12 @@
 "industry": "Biotechnology: Pharmaceutical Preparations"
 },
 {
+"symbol": "AASE",
+"name": "Agassi Sports Entertainment Corp. Common Stock",
+"sector": "Consumer Discretionary",
+"industry": "Other Specialty Stores"
+},
+{
 "symbol": "AAT",
 "name": "American Assets Trust Inc. Common Stock",
 "sector": "Real Estate",
@@ -3024,6 +3030,12 @@
 "industry": "Industrial Specialties"
 },
 {
+"symbol": "AVRX",
+"name": "Avere Therapeutics Inc. Common Stock",
+"sector": "Health Care",
+"industry": "Biotechnology: Pharmaceutical Preparations"
+},
+{
 "symbol": "AVT",
 "name": "Avnet Inc. Common Stock",
 "sector": "Technology",
@@ -5522,8 +5534,8 @@
 {
 "symbol": "CAPS",
 "name": "Capstone Holding Corp. Common Stock",
-"sector": "Consumer Discretionary",
-"industry": "RETAIL: Building Materials"
+"sector": "Health Care",
+"industry": "Biotechnology: Pharmaceutical Preparations"
 },
 {
 "symbol": "CAQ",
@@ -5704,6 +5716,12 @@
 "name": "Capital Bancorp Inc. Common Stock",
 "sector": "Finance",
 "industry": "Major Banks"
+},
+{
+"symbol": "CBOE",
+"name": "Cboe Global Markets Inc. Common Stock",
+"sector": "Finance",
+"industry": "Investment Bankers/Brokers/Service"
 },
 {
 "symbol": "CBRE",
@@ -9120,12 +9138,6 @@
 "industry": "Finance: Consumer Services"
 },
 {
-"symbol": "DRMA",
-"name": "Dermata Therapeutics Inc. Common Stock",
-"sector": "Health Care",
-"industry": "Biotechnology: Pharmaceutical Preparations"
-},
-{
 "symbol": "DRS",
 "name": "Leonardo DRS Inc. Common Stock",
 "sector": "Industrials",
@@ -10866,6 +10878,12 @@
 "industry": "Biotechnology: Pharmaceutical Preparations"
 },
 {
+"symbol": "FBLL",
+"name": "Football Manager SPAC Inc. Class A ordinary shares",
+"sector": "",
+"industry": ""
+},
+{
 "symbol": "FBNC",
 "name": "First Bancorp Common Stock",
 "sector": "Finance",
@@ -11556,6 +11574,12 @@
 "industry": "Major Banks"
 },
 {
+"symbol": "FMND",
+"name": "Formind Group Inc. Class A Ordinary Shares",
+"sector": "Technology",
+"industry": "Computer Software: Prepackaged Software"
+},
+{
 "symbol": "FMS",
 "name": "Fresenius Medical Care AG American Depositary Shares (Each representing 1/2 of an Ordinary Share)",
 "sector": "Health Care",
@@ -12082,12 +12106,6 @@
 "name": "H. B. Fuller Company Common Stock",
 "sector": "Industrials",
 "industry": "Home Furnishings"
-},
-{
-"symbol": "FULC",
-"name": "Fulcrum Therapeutics Inc. Common Stock",
-"sector": "Health Care",
-"industry": "Biotechnology: Pharmaceutical Preparations"
 },
 {
 "symbol": "FULT",
@@ -21974,12 +21992,6 @@
 {
 "symbol": "OGI",
 "name": "Organigram Global Inc. Common Shares",
-"sector": "Health Care",
-"industry": "Biotechnology: Pharmaceutical Preparations"
-},
-{
-"symbol": "OGN",
-"name": "Organon & Co. Common Stock",
 "sector": "Health Care",
 "industry": "Biotechnology: Pharmaceutical Preparations"
 },
