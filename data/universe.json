@@ -16950,12 +16950,6 @@
 "industry": "Food Chains"
 },
 {
-"symbol": "KRAQ",
-"name": "KRAKacquisition Corp Class A Ordinary Shares",
-"sector": "",
-"industry": ""
-},
-{
 "symbol": "KRC",
 "name": "Kilroy Realty Corporation Common Stock",
 "sector": "Real Estate",
@@ -27350,8 +27344,8 @@
 {
 "symbol": "SLTE",
 "name": "Slate Medicines Inc. Common Stock",
-"sector": "",
-"industry": ""
+"sector": "Health Care",
+"industry": "Biotechnology: Pharmaceutical Preparations"
 },
 {
 "symbol": "SLVM",
@@ -29870,8 +29864,8 @@
 {
 "symbol": "TRLN",
 "name": "Treeline Biosciences Inc. Common Stock",
-"sector": "",
-"industry": ""
+"sector": "Industrials",
+"industry": "Biotechnology: Laboratory Analytical Instruments"
 },
 {
 "symbol": "TRLV",
