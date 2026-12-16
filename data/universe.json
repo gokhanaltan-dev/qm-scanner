@@ -12864,6 +12864,12 @@
 "industry": "Precious Metals"
 },
 {
+"symbol": "GLDI",
+"name": "UBS AG ETRACS Gold Shares Covered Call ETNs due February 2 2033",
+"sector": "Finance",
+"industry": "Investment Bankers/Brokers/Service"
+},
+{
 "symbol": "GLE",
 "name": "Global Engine Group Holding Limited Class A Ordinary Shares",
 "sector": "Technology",
@@ -27342,10 +27348,22 @@
 "industry": ""
 },
 {
+"symbol": "SLTE",
+"name": "Slate Medicines Inc. Common Stock",
+"sector": "",
+"industry": ""
+},
+{
 "symbol": "SLVM",
 "name": "Sylvamo Corporation Common Stock",
 "sector": "Basic Materials",
 "industry": "Paper"
+},
+{
+"symbol": "SLVO",
+"name": "UBS AG ETRACS Silver Shares Covered Call ETNs due April 21 2033",
+"sector": "Finance",
+"industry": "Investment Bankers/Brokers/Service"
 },
 {
 "symbol": "SLXN",
@@ -30880,6 +30898,12 @@
 "name": "USANA Health Sciences Inc. Common Stock",
 "sector": "Health Care",
 "industry": "Medicinal Chemicals and Botanical Products"
+},
+{
+"symbol": "USOI",
+"name": "UBS AG ETRACS Crude Oil Shares Covered Call ETNs due April 24 2037",
+"sector": "Finance",
+"industry": "Investment Bankers/Brokers/Service"
 },
 {
 "symbol": "USPH",
