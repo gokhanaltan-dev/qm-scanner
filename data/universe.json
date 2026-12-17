@@ -16488,6 +16488,12 @@
 "industry": "Retail-Auto Dealers and Gas Stations"
 },
 {
+"symbol": "KACQ-U",
+"name": "Kartoon Studios Acquisition Corp.",
+"sector": "",
+"industry": ""
+},
+{
 "symbol": "KAI",
 "name": "Kadant Inc Common Stock",
 "sector": "Industrials",
@@ -17746,6 +17752,12 @@
 "name": "LiqTech International Inc. Common Stock",
 "sector": "Technology",
 "industry": "Industrial Machinery/Components"
+},
+{
+"symbol": "LIS",
+"name": "LIS Technologies Inc. Common Stock",
+"sector": "",
+"industry": ""
 },
 {
 "symbol": "LITB",
@@ -21280,6 +21292,12 @@
 "name": "NetApp Inc. Common Stock",
 "sector": "Technology",
 "industry": "Electronic Components"
+},
+{
+"symbol": "NTAQ",
+"name": "KRAKacquisition Corp Class A Ordinary Shares",
+"sector": "",
+"industry": ""
 },
 {
 "symbol": "NTB",
