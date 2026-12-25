@@ -864,8 +864,8 @@ date,ticker,setup,status,score,grade,regime,close,trigger,stop
 2026-12-24,TLS,breakout,ready,88,A+,green,11.48,12.07,11.41
 2026-12-24,SILC,breakout,ready,87,A+,green,49.91,53.99,47.59
 2026-12-24,ZS,breakout,ready,86,A+,green,289.42,293.87,279.58
-2026-12-24,CHTR,breakout,ready,85,A+,green,184.47,186.62,177.31
-2026-12-24,SHAZ,breakout,ready,85,A+,green,31.73,34.28,29.9
+2026-12-24,CHTR,breakout,ready,85,A+,green,184.47,186.62,177.3
+2026-12-24,SHAZ,breakout,ready,85,A+,green,31.73,34.28,29.89
 2026-12-24,EXTR,breakout,ready,84,A,green,32.99,34.29,32.62
 2026-12-24,FRVO,breakout,ready,82,A,green,17.28,18.58,16.95
 2026-12-24,ORKA,breakout,ready,81,A,green,120.19,124.44,117.13
