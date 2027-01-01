@@ -990,11 +990,11 @@ date,ticker,setup,status,score,grade,regime,close,trigger,stop
 2026-12-31,OOMA,breakout,ready,73,B,amber,25.23,26.46,25.14
 2026-12-31,SG,breakout,ready,73,B,amber,12.89,13.34,12.61
 2026-12-31,EGG,breakout,fired,85,A+,amber,13.74,13.7,13.2
-2026-12-31,TGB,ep,today,41,C,amber,7.19,7.33,7.05
-2026-12-31,RMBS,breakout,building,79,A,amber,92.99,98.91,94.25
+2026-12-31,TGB,ep,today,42,C,amber,7.19,7.33,7.05
+2026-12-31,RMBS,breakout,building,79,A,amber,92.99,98.91,94.24
 2026-12-31,FRVO,breakout,building,78,A,amber,16.39,18.58,17.17
 2026-12-31,ADTN,breakout,building,76,A,amber,6.74,7.38,6.77
-2026-12-31,NAVN,breakout,building,76,A,amber,32.23,34.05,32.4
+2026-12-31,NAVN,breakout,building,76,A,amber,32.23,34.05,32.39
 2026-12-31,IQMX,breakout,building,74,B,amber,13.1,15.99,14.36
 2026-12-31,RLAY,breakout,building,74,B,amber,24.72,26.25,24.98
 2026-12-31,P,breakout,building,73,B,amber,136.02,142.59,135.97
